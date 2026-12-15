@@ -84,7 +84,7 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
           </p>
 
           <div data-hero="cta" className="fx-hero-in mt-8 flex flex-wrap gap-3.5" style={delay(560)}>
-            <Magnetic className="btn-shine-idle" max={10}>
+            <Magnetic className="btn-shine-idle fx-cta-glow" max={10}>
               <Button href={cmsText(cms, "primaryHref", "/booking")} variant="accent" size="lg" iconRight="arrow-right">
                 {cmsText(cms, "primaryLabel", "Plan your trip")}
               </Button>
@@ -116,7 +116,7 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
         <div data-hero="panel" className={showVehicle ? "relative" : "hidden"}>
           {showVehicle && (
             <div
-              className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.18),rgba(56,189,248,0.08)_55%,transparent_75%)] blur-2xl"
+              className="pointer-events-none absolute -inset-6 -z-10 fx-breathe rounded-[2.5rem] bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.18),rgba(56,189,248,0.08)_55%,transparent_75%)] blur-2xl"
               aria-hidden
             />
           )}

@@ -16,6 +16,16 @@ const MOTES: { left: string; top: string; s: number; dur: number; delay: number;
   { left: "4%", top: "60%", s: 4, dur: 12.5, delay: 8.2, dx: 45, dy: -150, o: 0.65 },
 ];
 
+/** Sky furniture: clouds by day, stars by night. Fixed values so server and client markup match. */
+const CLOUDS = [
+  { top: "14%", w: 220, dur: 70, delay: -12, o: 0.55 },
+  { top: "27%", w: 320, dur: 95, delay: -48, o: 0.4 },
+  { top: "8%", w: 160, dur: 60, delay: -30, o: 0.5 },
+];
+const STARS = [
+  [6, 10], [14, 24], [22, 8], [31, 18], [40, 6], [47, 26], [55, 12], [63, 5], [70, 22], [78, 9], [86, 19], [93, 7], [12, 38], [88, 36],
+] as const;
+
 /** The dashed route the traveller follows (shared by both colour schemes). */
 const ROUTE = "M740 600c-170-100 390-100 150-255";
 
@@ -50,6 +60,17 @@ export default function HeroBackdrop() {
       {/* Warm ivory + amber aura (light) / midnight + brass (dark) */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_0%,rgba(245,158,11,0.12)_0%,transparent_55%),radial-gradient(ellipse_at_95%_40%,rgba(30,58,138,0.08)_0%,transparent_55%)] dark:bg-[radial-gradient(ellipse_at_10%_0%,#18345a_0%,transparent_55%),radial-gradient(ellipse_at_100%_45%,#332b22_0%,transparent_55%)]" />
       <div className="hero-aurora" />
+
+      {/* Sun by day, moon by night: the focal glow behind the ridges */}
+      <div data-depth="0.2" className="absolute inset-0">
+        <div className="fx-sun" />
+        {CLOUDS.map((c, i) => (
+          <span key={i} className="fx-cloud dark:hidden" style={{ top: c.top, "--w": `${c.w}px`, "--dur": `${c.dur}s`, "--delay": `${c.delay}s`, "--o": c.o } as CSSProperties} />
+        ))}
+        {STARS.map(([x, y], i) => (
+          <span key={i} className="fx-star hidden dark:block" style={{ left: `${x}%`, top: `${y}%`, "--delay": `${(i % 7) * 0.45}s` } as CSSProperties} />
+        ))}
+      </div>
       <div data-depth="0.15" className="absolute -inset-8 opacity-[0.06] dark:opacity-[0.04] [background-image:linear-gradient(#94a3b8_1px,transparent_1px),linear-gradient(90deg,#94a3b8_1px,transparent_1px)] dark:[background-image:linear-gradient(#93c5fd_1px,transparent_1px),linear-gradient(90deg,#93c5fd_1px,transparent_1px)] [background-size:64px_64px]" />
 
       {/* Far ridge */}

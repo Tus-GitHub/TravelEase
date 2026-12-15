@@ -678,6 +678,72 @@ html:has(.auth-scope)::-webkit-scrollbar {
   .fx-mote:nth-child(n + 7) { display: none; }
 }
 
+/* Hero sky: sun/moon, clouds, stars, plus soft pulses on the panel glow and main CTA. */
+@keyframes fx-sun-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+.fx-sun {
+  position: absolute;
+  left: 66%;
+  top: 9%;
+  width: clamp(130px, 19vw, 280px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff7d6 0%, #fcd34d 34%, rgb(245 158 11 / 0.32) 58%, transparent 72%);
+  animation: fx-sun-breathe 8s ease-in-out infinite;
+  pointer-events: none;
+}
+.dark .fx-sun {
+  background: radial-gradient(circle, #f8fafc 0%, #c7d2fe 30%, rgb(129 140 248 / 0.22) 58%, transparent 72%);
+}
+@keyframes fx-cloud-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(calc(100vw + 60vw), 0, 0); }
+}
+.fx-cloud {
+  position: absolute;
+  left: -30vw;
+  width: var(--w, 220px);
+  height: clamp(16px, 2.6vw, 30px);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / var(--o, 0.5));
+  filter: blur(7px);
+  animation: fx-cloud-drift var(--dur, 70s) linear var(--delay, 0s) infinite;
+  pointer-events: none;
+}
+@keyframes fx-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.fx-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgb(255 255 255 / 0.55);
+  animation: fx-twinkle 3.2s ease-in-out var(--delay, 0s) infinite;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .fx-star:nth-child(n + 12) { display: none; }
+}
+@keyframes fx-breathe {
+  0%, 100% { opacity: 0.7; transform: scale(0.97); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+.fx-breathe { animation: fx-breathe 6s ease-in-out infinite; }
+@keyframes fx-cta-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(245 158 11 / 0)); }
+  50% { filter: drop-shadow(0 8px 22px rgb(245 158 11 / 0.5)); }
+}
+.fx-cta-glow { animation: fx-cta-glow 3.4s ease-in-out 2s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-sun, .fx-cloud, .fx-star, .fx-breathe, .fx-cta-glow { animation: none; }
+  .fx-cloud { left: 20vw; }
+}
+
 /* Photo frame opens like a shutter from the centre. */
 @keyframes fx-unmask {
   from { clip-path: inset(18% 22% 18% 22% round 28px); opacity: 0.4; }
