@@ -12,7 +12,7 @@ export interface CmsPageSummary {
 }
 export interface CmsPage extends CmsPageSummary { draft: CmsDocument }
 export interface CmsRevision { id: string; version: number; createdAt: string }
-export interface CmsNavItem { href: string; label: string; header: boolean; footer: boolean; order: number; darkHero?: boolean }
+export interface CmsNavItem { href: string; label: string; header: boolean; footer: boolean; order: number; darkHero?: boolean; photoHero?: boolean }
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 export function cmsPageId(value: string) { if (!UUID.test(value)) throw new CmsError("Page not found.", 404); return value; }
 const selectSummary = `page_id,slug,title,status,version,updated_at,published_at,(draft_content IS DISTINCT FROM published_content) AS has_changes`;
@@ -117,5 +117,6 @@ export const getCmsNavigation = cache(async (): Promise<CmsNavItem[]> => {
   for (const slug of ["home", "about"]) if (!rows.some(row => row.slug === slug)) { const document = cmsDefaultDocument(slug); rows.push({ slug, navigation: document.navigation, first_section: document.sections[0], status: "published", is_active: true, is_deleted: false }); }
   return rows.filter(row => row.status === "published" && row.is_active && !row.is_deleted).map(row => ({ href: cmsPath(row.slug), ...row.navigation,
     darkHero: row.first_section?.type === "hero" && !["light", "muted"].includes(row.first_section.appearance?.background),
+    photoHero: row.first_section?.type === "hero" && ["default", "image"].includes(row.first_section.appearance?.background),
   })).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
 });

@@ -63,8 +63,10 @@ export default function Navbar({ cmsNavigation, header, previewPath }: { cmsNavi
   // Published CMS pages can put a dark hero behind the transparent navbar.
   const routePath = previewPath ?? pathname;
   const overDarkHero = (cmsNavigation ? cmsNavigation.some(page => page.href === routePath && page.darkHero) : routePath === "/");
+  // The photo hero is dark in both colour themes, so the bar needs light text over it either way.
+  const overPhotoHero = cmsNavigation ? cmsNavigation.some(page => page.href === routePath && page.photoHero) : routePath === "/";
   const solid = isScrolled || isOpen || !overDarkHero || Boolean(header && header.appearance !== "adaptive");
-  const darkSurface = header?.appearance === "dark" || (!solid && resolvedTheme === "dark");
+  const darkSurface = header?.appearance === "dark" || (!solid && (resolvedTheme === "dark" || overPhotoHero));
   const isActive = (href: string) =>
     href === "/" ? routePath === "/" : routePath === href || routePath.startsWith(href + "/");
 

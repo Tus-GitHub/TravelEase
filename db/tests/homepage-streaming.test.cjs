@@ -73,6 +73,7 @@ test('Hero renders useful HTML without effects and preserves CMS image/search vi
     '@/components/sections/hero/HeroBackdrop': () => React.createElement('div', { 'data-static-backdrop': true }),
     '@/components/sections/hero/ScrollCue': () => null,
     '@/components/sections/hero/HeroMotion': () => null,
+    '@/components/sections/hero/PhotoBackdrop': () => React.createElement('div', { 'data-static-backdrop': true }),
     '@/components/motion/Magnetic': ({ children }) => children,
     '@/components/cms/lazy-sections': { TiltCard: ({ children }) => children },
   };

@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import Button from "@/components/common/Button";
 import SearchForm from "@/components/forms/SearchForm";
+import PhotoBackdrop from "@/components/sections/hero/PhotoBackdrop";
 import HeroBackdrop from "@/components/sections/hero/HeroBackdrop";
 import HeroMotion from "@/components/sections/hero/HeroMotion";
 import TripChoices from "@/components/packages/TripChoices";
@@ -16,6 +17,9 @@ const stats = [
   { value: "Your way", label: "Custom routes" },
 ];
 
+/** Default cinematic hero photo (Hawa Mahal, Jaipur). The admin can override it with the Image background. */
+const DEFAULT_HERO_PHOTO = "https://images.unsplash.com/photo-1477587458883-47145ed94245?w=2000&q=80";
+
 /** Inline CSS custom property helper for the staggered CSS choreography. */
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
@@ -28,7 +32,9 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
   const heroStats = cmsItems(cms) ?? stats;
   const imageUrl = cmsText(cms, "imageUrl");
   const appearance = cms?.appearance;
-  const hasPhotoBg = appearance?.background === "image";
+  const bgMode = appearance?.background ?? "default";
+  const photoUrl = bgMode === "image" ? appearance?.imageUrl || DEFAULT_HERO_PHOTO : bgMode === "default" ? DEFAULT_HERO_PHOTO : "";
+  const hasPhotoBg = photoUrl !== "";
   const light = appearance?.background === "light" || appearance?.background === "muted";
   const muted = hasPhotoBg ? "text-white/75" : light ? "text-muted" : "text-muted dark:text-white/70";
   const showVehicle = cms?.content.showVehicle !== false;
@@ -42,7 +48,7 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
         hasPhotoBg ? "text-white" : light ? "text-fg" : "text-fg dark:text-white"
       }`}
     >
-      {appearance?.background === "image" ? <div data-hero-layer="1" data-depth="0.3" className="absolute -inset-y-24 inset-x-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgba(4,7,15,${appearance.overlay / 100}),rgba(4,7,15,${appearance.overlay / 100})),url(${JSON.stringify(appearance.imageUrl)})` }} />
+      {hasPhotoBg ? <PhotoBackdrop src={photoUrl} overlay={appearance?.background === "image" ? appearance.overlay : 50} />
         : light ? <div data-hero-layer="1" className={`absolute inset-0 ${appearance?.background === "muted" ? "bg-surface-muted" : "bg-canvas"}`} /> : <HeroBackdrop />}
 
       <HeroMotion />
@@ -71,7 +77,7 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
             <span className="block overflow-hidden pb-[0.12em]">
               <span
                 data-hero="title-line"
-                className="fx-hero-line fx-sheen font-serif text-[1.12em] font-semibold italic tracking-[-0.015em]"
+                className={`fx-hero-line fx-sheen ${hasPhotoBg ? "fx-sheen-bright" : ""} font-serif text-[1.12em] font-semibold italic tracking-[-0.015em]`}
                 style={{ "--i": 1 } as CSSProperties}
               >
                 {cmsText(cms, "highlight", "More memories.")}
