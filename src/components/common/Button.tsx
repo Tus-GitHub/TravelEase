@@ -12,7 +12,7 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-primary-900 text-white hover:bg-primary-800 shadow-sm hover:shadow-md dark:bg-primary-600 dark:hover:bg-primary-500",
   accent:
-    "bg-accent-500 text-primary-950 shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.24),0_3px_10px_-4px_rgb(180_83_9_/_0.35)] hover:bg-accent-400 hover:shadow-md",
+    "btn-shine bg-accent-500 text-primary-950 shadow-[inset_0_1px_0_0_rgb(255_255_255_/_0.24),0_3px_10px_-4px_rgb(180_83_9_/_0.35)] hover:bg-accent-400 hover:shadow-md",
   outline:
     "border border-primary-200 text-primary-900 hover:border-primary-900 hover:bg-primary-50 dark:border-primary-800 dark:text-primary-200 dark:hover:border-primary-500 dark:hover:bg-primary-950",
   ghost:

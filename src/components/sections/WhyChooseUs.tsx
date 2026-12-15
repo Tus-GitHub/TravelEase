@@ -1,6 +1,6 @@
 import Section from "@/components/common/Section";
 import Grid from "@/components/common/Grid";
-import AnimateInView from "@/components/common/AnimateInView";
+import MotionReveal from "@/components/motion/MotionReveal";
 import FeatureCard from "@/components/cards/FeatureCard";
 import { features } from "@/data/features";
 import { cmsHeading, cmsItems, type CmsSection } from "@/lib/cms";
@@ -18,13 +18,15 @@ export default function WhyChooseUs({ cms }: { cms?: CmsSection } = {}) {
       subtitle="We obsess over the details so your journey is safe, comfortable and completely hassle-free."
       {...cmsHeading(cms)}
     >
-      <Grid cols={{ base: 1, sm: 2, lg: 4 }}>
-        {(entries ?? features).map((feature, i) => (
-          <AnimateInView key={feature.id} delay={i * 0.12} y={20}>
-            <FeatureCard feature={feature} dark={dark} />
-          </AnimateInView>
-        ))}
-      </Grid>
+      <MotionReveal variant="zoom" stagger={0.13}>
+        <Grid cols={{ base: 1, sm: 2, lg: 4 }}>
+          {(entries ?? features).map((feature) => (
+            <div key={feature.id} data-reveal className="h-full">
+              <FeatureCard feature={feature} dark={dark} />
+            </div>
+          ))}
+        </Grid>
+      </MotionReveal>
     </Section>
   );
 }

@@ -42,6 +42,20 @@ export default function SectionHeading({
         stagger: 0.12,
         scrollTrigger: { trigger: el, start: "top 86%", once: true },
       });
+      // Eyebrow rules draw outward from the label while the label tracks in.
+      gsap.from("[data-sh-line]", {
+        scaleX: 0,
+        duration: 0.9,
+        ease: EASE.expo,
+        delay: 0.15,
+        scrollTrigger: { trigger: el, start: "top 86%", once: true },
+      });
+      gsap.from("[data-sh-label]", {
+        letterSpacing: "0.6em",
+        duration: 1.1,
+        ease: EASE.expo,
+        scrollTrigger: { trigger: el, start: "top 86%", once: true },
+      });
     }, el);
     scheduleRefresh();
     return () => ctx.revert();
@@ -59,9 +73,9 @@ export default function SectionHeading({
           data-sh-fade
           className={`inline-flex items-center gap-2.5 text-eyebrow ${inverted ? "text-amber-300" : "text-accent-500"}`}
         >
-          <span className="h-px w-5 bg-current opacity-60" aria-hidden />
-          {eyebrow}
-          {align === "center" && <span className="h-px w-5 bg-current opacity-60" aria-hidden />}
+          <span data-sh-line className="h-px w-5 origin-right bg-current opacity-60" aria-hidden />
+          <span data-sh-label>{eyebrow}</span>
+          {align === "center" && <span data-sh-line className="h-px w-5 origin-left bg-current opacity-60" aria-hidden />}
         </p>
       )}
       <h2

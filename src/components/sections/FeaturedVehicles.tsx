@@ -1,5 +1,5 @@
 import Section from "@/components/common/Section";
-import AnimateInView from "@/components/common/AnimateInView";
+import MotionReveal from "@/components/motion/MotionReveal";
 import Button from "@/components/common/Button";
 import TiltCard from "@/components/motion/TiltCard";
 import VehicleCard from "@/components/cards/VehicleCard";
@@ -22,7 +22,7 @@ export default async function FeaturedVehicles({ cms, vehicles }: { cms?: CmsSec
       subtitle="Chauffeur-driven, immaculately kept, priced up front — pick the one that fits the trip."
       {...cmsHeading(cms)}
     >
-      <div
+      <MotionReveal variant="slide" stagger={0.12}
         className={
           featured.length === 1
             ? "mx-auto max-w-md"
@@ -33,14 +33,14 @@ export default async function FeaturedVehicles({ cms, vehicles }: { cms?: CmsSec
                 : "grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
         }
       >
-        {featured.map((vehicle, i) => (
-          <AnimateInView key={vehicle.id} delay={i * 0.08}>
+        {featured.map((vehicle) => (
+          <div key={vehicle.id} className="h-full">
             <TiltCard className="h-full">
               <VehicleCard vehicle={vehicle} />
             </TiltCard>
-          </AnimateInView>
+          </div>
         ))}
-      </div>
+      </MotionReveal>
 
       <div className="mt-12 text-center">
         <Button href={cmsText(cms, "buttonHref", "/vehicles")} variant="outline" size="lg" iconRight="arrow-right">

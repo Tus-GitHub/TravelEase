@@ -4,6 +4,7 @@ import Select from "@/components/controls/Select";
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Card from "@/components/common/Card";
 import Grid from "@/components/common/Grid";
 import Button from "@/components/common/Button";
@@ -210,11 +211,26 @@ export default function VehiclesBrowser({ vehicles, types }: VehiclesBrowserProp
       </div>
 
       {results.length > 0 ? (
-        <Grid cols={{ base: 1, sm: 2, lg: 3 }}>
-          {results.map((v) => (
-            <VehicleCard key={v.id} vehicle={v} />
-          ))}
-        </Grid>
+        <MotionConfig reducedMotion="user">
+          <Grid cols={{ base: 1, sm: 2, lg: 3 }}>
+            {/* Filtering re-deals the fleet: cards glide to new slots, leavers shrink away. */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {results.map((v, i) => (
+                <motion.div
+                  key={v.id}
+                  layout
+                  className="h-full"
+                  initial={{ opacity: 0, x: i % 2 ? 60 : -60, scale: 0.94 }}
+                  animate={{ opacity: 1, x: 0, scale: 1, transition: { type: "spring", stiffness: 240, damping: 26, delay: Math.min(i, 8) * 0.04 } }}
+                  exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
+                  transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                >
+                  <VehicleCard vehicle={v} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Grid>
+        </MotionConfig>
       ) : (
         <Card padded hover={false} className="text-center">
           <p className="text-sm text-muted">No vehicles match these filters.</p>

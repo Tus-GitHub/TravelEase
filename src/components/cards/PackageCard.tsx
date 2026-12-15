@@ -53,7 +53,7 @@ export default function PackageCard({ pkg, vehicleId }: PackageCardProps) {
   const detailHref = `/packages/${pkg.id}${vehicleQuery}`;
   const bookHref = `${detailHref}${pkg.isGuided ? "#build-trip" : "#book-package"}`;
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-[0_14px_40px_-18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-400/40 hover:shadow-[0_24px_60px_-16px_rgba(245,158,11,0.16)] focus-within:ring-2 focus-within:ring-accent-500">
+    <div className="fx-glow fx-shine group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-[0_14px_40px_-18px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-400/40 hover:shadow-[0_24px_60px_-16px_rgba(245,158,11,0.16)] focus-within:ring-2 focus-within:ring-accent-500">
       <Link
         href={detailHref}
         aria-label={`View ${pkg.name} details`}
@@ -66,7 +66,7 @@ export default function PackageCard({ pkg, vehicleId }: PackageCardProps) {
           alt={pkg.name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-105"
+          className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-110 group-hover:rotate-[0.6deg]"
         />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
@@ -98,12 +98,14 @@ export default function PackageCard({ pkg, vehicleId }: PackageCardProps) {
         </h3>
 
         {/* Destination route */}
-        <div className="mt-2 flex flex-wrap items-center gap-1">
+        <div className="fx-route-chips mt-2 flex flex-wrap items-center gap-1">
           {pkg.destinations.map((dest, i) => (
             <span key={dest} className="flex items-center gap-1">
               <span className="text-sm font-medium text-primary-800 dark:text-primary-300">{dest}</span>
               {i < pkg.destinations.length - 1 && (
-                <Icon name="arrow-right" className="h-3 w-3 text-accent-500" />
+                <span data-route-arrow className="inline-flex" style={{ "--i": i } as React.CSSProperties}>
+                  <Icon name="arrow-right" className="h-3 w-3 text-accent-500" />
+                </span>
               )}
             </span>
           ))}

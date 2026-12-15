@@ -17,6 +17,7 @@ import { isValidPhone, normalizePhone } from "@/lib/validation";
 import { tripDuration } from "@/lib/booking-duration";
 import { selectPackageRoute, type PackageContent, type SelectedRoute } from "@/lib/package-content";
 import PackagePlanView from "@/components/packages/PackagePlanView";
+import AnimatedNumber from "@/components/motion/AnimatedNumber";
 
 type Mode = "curated" | "custom" | "vehicle" | "generic";
 
@@ -398,7 +399,7 @@ export default function BookingFlow({
 
   return (
     <div className={`${embedded ? "w-full" : "mx-auto max-w-4xl"} grid gap-8 lg:grid-cols-[1.4fr_1fr]`}>
-      <form onSubmit={submit} className="space-y-5">
+      <form onSubmit={submit} className="fx-stagger space-y-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-faint">
             {mode === "curated" ? "Curated package" : mode === "custom" ? "Your package" : "Trip"}
@@ -586,7 +587,7 @@ export default function BookingFlow({
 
         {quote&&<div aria-live="polite" className="space-y-3 rounded-xl border border-line p-4 lg:hidden">
           <ul className="space-y-2 text-sm">{quote.breakdown.map(line=><li key={line.label} className="flex justify-between gap-3"><span className="text-muted">{line.label}</span><span className="shrink-0 font-medium text-fg">{inr(line.amount)}</span></li>)}</ul>
-          <p className="border-t border-line pt-3 text-base font-semibold text-fg">Estimated total: {inr(quote.totalAmount)}</p>
+          <p className="border-t border-line pt-3 text-base font-semibold text-fg">Estimated total: <AnimatedNumber value={quote.totalAmount} format={(n) => inr(Math.round(n))} className="tabular-nums" /></p>
         </div>}
         <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting} disabled={!quote||quoting||(requiresRoadRoute&&!roadRoute)}>
           {!isLoading && !user
@@ -600,8 +601,8 @@ export default function BookingFlow({
         </p>
       </form>
 
-      <aside className="hidden lg:block">
-        <Card padded hover={false} className="sticky top-24">
+      <aside className="fx-pop-in hidden lg:block [--d:250ms]">
+        <Card padded hover={false} className="fx-border-glow sticky top-24">
           <p className="text-xs font-semibold uppercase tracking-wider text-faint">Price estimate</p>
           {quote ? (
             <>
@@ -615,9 +616,11 @@ export default function BookingFlow({
               </ul>
               <div className="mt-3 flex justify-between border-t border-line pt-3">
                 <span className="font-semibold text-fg">Total</span>
-                <span className="font-display text-lg font-bold text-primary-900 dark:text-primary-300">
-                  {inr(quote.totalAmount)}
-                </span>
+                <AnimatedNumber
+                  value={quote.totalAmount}
+                  format={(n) => inr(Math.round(n))}
+                  className="font-display text-lg font-bold tabular-nums text-primary-900 dark:text-primary-300"
+                />
               </div>
             </>
           ) : (
