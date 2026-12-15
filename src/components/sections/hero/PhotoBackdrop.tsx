@@ -12,7 +12,7 @@ export default function PhotoBackdrop({ src, overlay = 50 }: { src: string; over
   return (
     <div aria-hidden="true" data-hero-layer="1" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0b1220]">
       <div data-depth="0.3" className="absolute -inset-y-24 inset-x-0">
-        <Image src={src} alt="" fill priority quality={70} sizes="100vw" className="fx-kenburns object-cover" />
+        <Image src={src} alt="" fill priority quality={50} sizes="100vw" className="fx-kenburns object-cover" />
       </div>
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(4,7,15,${wash + 0.28}) 0%, rgba(4,7,15,${wash}) 48%, rgba(4,7,15,${wash * 0.45}) 100%)` }} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_85%,rgba(245,158,11,0.28),transparent_55%)] mix-blend-screen" />
