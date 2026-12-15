@@ -1,6 +1,5 @@
 "use client";
 import { Suspense, useEffect, useId, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import Section from "@/components/common/Section";
 import Button from "@/components/common/Button";
@@ -8,9 +7,11 @@ import Icon from "@/components/common/Icon";
 import DestinationPhoto from "@/components/common/DestinationPhoto";
 import AnimateInView from "@/components/common/AnimateInView";
 import PackageCard from "@/components/cards/PackageCard";
-import CustomerRoutePlanner, { type VehicleRateHint } from "@/components/packages/CustomerRoutePlanner";
+import type { VehicleRateHint } from "@/components/packages/CustomerRoutePlanner";
 import type { Region, TravelPackage } from "@/types";
 import { cmsHeading, type CmsSection } from "@/lib/cms";
+// Only needed once a region is picked; still server-rendered when the URL already names one.
+const CustomerRoutePlanner = dynamic(() => import("@/components/packages/CustomerRoutePlanner"), { loading: () => <p role="status" className="text-center text-sm text-muted">Loading route planner…</p> });
 const BookingFlow = dynamic(() => import("@/components/booking/BookingFlow"), { loading: () => <p role="status" className="text-center text-sm text-muted">Loading transfer booking…</p> });
 interface PackageBuilderProps {
   cms?: CmsSection; regions: Region[]; packages: TravelPackage[]; initialMode?: Mode;
@@ -90,14 +91,12 @@ function RegionPicker({
       {!shown.length && <p role="status" className="mb-5 text-center text-sm text-muted">No published destinations match this search. Try another city or region.</p>}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3">
         {shown.map((region) => (
-          <motion.button
+          <button
             key={region.id}
             type="button"
-            whileHover={{ scale: selected?.id === region.id ? 1.06 : 1.04 }}
-            whileTap={{ scale: 0.96 }}
             aria-label={`Explore ${region.name}`}
             onClick={() => onSelect(region)}
-            className={`group relative overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
+            className={`group relative overflow-hidden rounded-2xl transition-transform duration-200 ease-out active:scale-[0.96] motion-reduce:transform-none ${selected?.id === region.id ? "hover:scale-[1.06]" : "hover:scale-[1.04]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               selected?.id === region.id
                 ? "ring-2 ring-accent-500 ring-offset-2 shadow-card-hover"
                 : "shadow-card hover:shadow-card-hover"
@@ -118,19 +117,11 @@ function RegionPicker({
                 }`}
               />
               {/* Selection check */}
-              <AnimatePresence>
-                {selected?.id === region.id && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                    className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent-500 text-white"
-                  >
-                    <Icon name="check" className="h-3.5 w-3.5" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
+              {selected?.id === region.id && (
+                <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent-500 text-white">
+                  <Icon name="check" className="h-3.5 w-3.5" />
+                </span>
+              )}
             </div>
             <div className="absolute bottom-0 left-0 right-0 p-3 text-left">
               <p className="font-display text-sm font-bold text-white">
@@ -138,7 +129,7 @@ function RegionPicker({
               </p>
               <p className="line-clamp-2 text-xs text-white/70" title={region.state}>{region.state}</p>
             </div>
-          </motion.button>
+          </button>
         ))}
       </div>
     </div>

@@ -15,15 +15,17 @@ const inter = Inter({
 
 const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  // 500 is never paired with font-display; only 600/700/800 render in Poppins.
+  weight: ["600", "700", "800"],
   variable: "--font-poppins",
   display: "swap",
 });
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+  // Every font-serif use is italic, at the default (renders as 500) or semibold weight.
+  weight: ["500", "600"],
+  style: ["italic"],
   variable: "--font-serif",
   display: "swap",
 });
