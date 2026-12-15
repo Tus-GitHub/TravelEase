@@ -5,8 +5,9 @@ import ScrollProgress from "@/components/motion/ScrollProgress";
 import PointerGlow from "@/components/motion/PointerGlow";
 import { getCmsNavigation, getPublishedCmsPage } from "@/lib/server/published-cms";
 
-// Published menu changes invalidate the shared public cache without a rebuild.
-export const dynamic = "force-dynamic";
+// Pages under this layout are cached for 60 s (CDN/ISR). Publishing in the CMS clears the shared tag at once;
+// pages that read cookies or the query string (booking, listings, weekend trips) stay per-request on their own.
+export const revalidate = 60;
 
 /** Chrome for every regular marketing/booking page: sticky navbar + footer. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {

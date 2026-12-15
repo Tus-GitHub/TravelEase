@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CmsRenderer from "@/components/cms/CmsRenderer";
 import { getPublishedCmsPage } from "@/lib/server/published-cms";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedCmsPage("about");
   return page ? { title: page.seo.title, description: page.seo.description } : {};

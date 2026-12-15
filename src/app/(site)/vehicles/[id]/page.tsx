@@ -20,7 +20,9 @@ import {
 import { listReviewsForVehicle } from "@/lib/server/reviews";
 import ReviewList from "@/components/reviews/ReviewList";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+// No pages are prebuilt; each is rendered on first visit, then cached for 60 s (ISR).
+export async function generateStaticParams() { return []; }
 
 export async function generateMetadata({
   params,

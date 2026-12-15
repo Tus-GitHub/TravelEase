@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import CmsRenderer from "@/components/cms/CmsRenderer";
 import { getPublishedCmsPage } from "@/lib/server/published-cms";
 import { validateCmsSlug } from "@/lib/cms";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+// No pages are prebuilt; each is rendered on first visit, then cached for 60 s (ISR).
+export async function generateStaticParams() { return []; }
 function slugOr404(slug: string) {
   try { if (slug === "home") notFound(); return validateCmsSlug(slug); } catch { notFound(); }
 }
