@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { fadeInUp, scheduleRefresh } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 interface AnimateInViewProps {
   children: ReactNode;
@@ -31,14 +31,16 @@ export default function AnimateInView({
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
+    return withMotion(({ gsap, fadeInUp, scheduleRefresh }) => {
 
-    const offset = from === "left" ? { x: -y, y: 0 } : from === "right" ? { x: y, y: 0 } : { x: 0, y };
-    const ctx = gsap.context(() => {
-      fadeInUp(el, { delay, ...offset });
-    }, el);
-    scheduleRefresh();
+      const offset = from === "left" ? { x: -y, y: 0 } : from === "right" ? { x: y, y: 0 } : { x: 0, y };
+      const ctx = gsap.context(() => {
+        fadeInUp(el, { delay, ...offset });
+      }, el);
+      scheduleRefresh();
 
-    return () => ctx.revert();
+      return () => ctx.revert();
+    });
   }, [delay, y, from]);
 
   return (

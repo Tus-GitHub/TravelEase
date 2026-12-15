@@ -6,7 +6,7 @@ import { MathUtils, type Group } from "three";
 import VehicleModel from "./VehicleModel";
 import VehicleEnvironment from "./VehicleEnvironment";
 import CameraRig from "./CameraRig";
-import { prefersReducedMotion } from "@/lib/motion";
+import { prefersReducedMotion } from "@/lib/motion/env";
 
 interface Props {
   /** 0 → 1 hero-scroll progress, updated imperatively (no re-render). */

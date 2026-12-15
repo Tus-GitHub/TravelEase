@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { DURATION, EASE } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 /** Counts from 0 → value the first time it scrolls into view. */
 export default function CountUp({
@@ -26,27 +26,29 @@ export default function CountUp({
       setDisplay(value);
       return;
     }
-    const obj = { n: 0 };
-    let last = 0;
-    const tween = gsap.to(obj, {
-      n: value,
-      duration: DURATION.count,
-      ease: EASE.outSoft,
-      onUpdate: () => {
-        // Only re-render when the displayed integer actually changes — a 1.2s
-        // count would otherwise fire ~70 identical setStates.
-        const next = Math.round(obj.n);
-        if (next !== last) {
-          last = next;
-          setDisplay(next);
-        }
-      },
-      scrollTrigger: { trigger: el, start: "top 90%", once: true },
-    });
-    return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
-    };
+    return withMotion(({ gsap, DURATION, EASE }) => {
+      const obj = { n: 0 };
+      let last = 0;
+      const tween = gsap.to(obj, {
+        n: value,
+        duration: DURATION.count,
+        ease: EASE.outSoft,
+        onUpdate: () => {
+          // Only re-render when the displayed integer actually changes — a 1.2s
+          // count would otherwise fire ~70 identical setStates.
+          const next = Math.round(obj.n);
+          if (next !== last) {
+            last = next;
+            setDisplay(next);
+          }
+        },
+        scrollTrigger: { trigger: el, start: "top 90%", once: true },
+      });
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      };
+    }, () => setDisplay(value));
   }, [value]);
 
   return (

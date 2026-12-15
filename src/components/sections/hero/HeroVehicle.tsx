@@ -4,7 +4,7 @@ import { useEffect, useState, type MutableRefObject } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
-import { hasWebGL, prefersReducedMotion } from "@/lib/motion";
+import { hasWebGL, prefersReducedMotion } from "@/lib/motion/env";
 
 const VehicleScene = dynamic(() => import("@/components/3d/VehicleScene"), {
   ssr: false,

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { EASE } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 /**
  * One coordinated entrance for the auth shell (§7): atmosphere → branding →
@@ -19,24 +19,26 @@ import { EASE } from "@/lib/motion/presets";
 export default function AuthIntro() {
   useEffect(() => {
     if (prefersReducedMotion()) return;
+    return withMotion(({ gsap, EASE }) => {
 
-    const ctx = gsap.context(() => {
-      const el = (name: string) =>
-        gsap.utils.toArray<HTMLElement>(`[data-auth-el="${name}"]`);
-      const tl = gsap.timeline({ defaults: { ease: EASE.out } });
+      const ctx = gsap.context(() => {
+        const el = (name: string) =>
+          gsap.utils.toArray<HTMLElement>(`[data-auth-el="${name}"]`);
+        const tl = gsap.timeline({ defaults: { ease: EASE.out } });
 
-      tl.from(el("aurora"), { opacity: 0, duration: 1.2, ease: "none" }, 0)
-        .from(el("nav"), { opacity: 0, y: -8, duration: 0.4 }, 0.1)
-        .from(el("headline"), { opacity: 0, y: 14, duration: 0.7 }, 0.28)
-        .from(
-          el("visual"),
-          { opacity: 0, scale: 1.04, duration: 0.9, ease: EASE.outSoft },
-          0.35,
-        )
-        .from(el("card"), { opacity: 0, y: 20, scale: 0.985, duration: 0.7 }, 0.5);
+        tl.from(el("aurora"), { opacity: 0, duration: 1.2, ease: "none" }, 0)
+          .from(el("nav"), { opacity: 0, y: -8, duration: 0.4 }, 0.1)
+          .from(el("headline"), { opacity: 0, y: 14, duration: 0.7 }, 0.28)
+          .from(
+            el("visual"),
+            { opacity: 0, scale: 1.04, duration: 0.9, ease: EASE.outSoft },
+            0.35,
+          )
+          .from(el("card"), { opacity: 0, y: 20, scale: 0.985, duration: 0.7 }, 0.5);
+      });
+
+      return () => ctx.revert();
     });
-
-    return () => ctx.revert();
   }, []);
 
   return null;

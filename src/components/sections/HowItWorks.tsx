@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import Section from "@/components/common/Section";
 import Icon from "@/components/common/Icon";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { DURATION, EASE } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 import type { IconName } from "@/types";
 import { cmsHeading, cmsItems, type CmsSection } from "@/lib/cms";
 
@@ -22,42 +22,44 @@ export default function HowItWorks({ cms }: { cms?: CmsSection } = {}) {
   useEffect(() => {
     if (prefersReducedMotion() || !root.current) return;
     const el = root.current;
-    const ctx = gsap.context(() => {
-      const q = gsap.utils.selector(el);
+    return withMotion(({ gsap, DURATION, EASE }) => {
+      const ctx = gsap.context(() => {
+        const q = gsap.utils.selector(el);
 
-      // line draws with scroll
-      const line = q<SVGPathElement>("[data-hiw='line']")[0];
-      if (line) {
-        const len = line.getTotalLength();
-        gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(line, {
-          strokeDashoffset: 0,
-          ease: "none",
-          scrollTrigger: { trigger: el, start: "top 70%", end: "bottom 80%", scrub: 0.4 },
-        });
-      }
+        // line draws with scroll
+        const line = q<SVGPathElement>("[data-hiw='line']")[0];
+        if (line) {
+          const len = line.getTotalLength();
+          gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
+          gsap.to(line, {
+            strokeDashoffset: 0,
+            ease: "none",
+            scrollTrigger: { trigger: el, start: "top 70%", end: "bottom 80%", scrub: 0.4 },
+          });
+        }
 
-      q<HTMLElement>("[data-hiw='step']").forEach((step) => {
-        gsap.from(step, {
-          opacity: 0,
-          x: -24,
-          duration: DURATION.reveal,
-          ease: EASE.out,
-          scrollTrigger: { trigger: step, start: "top 82%", once: true },
+        q<HTMLElement>("[data-hiw='step']").forEach((step) => {
+          gsap.from(step, {
+            opacity: 0,
+            x: -24,
+            duration: DURATION.reveal,
+            ease: EASE.out,
+            scrollTrigger: { trigger: step, start: "top 82%", once: true },
+          });
+          gsap.fromTo(
+            step.querySelector("[data-hiw='dot']"),
+            { scale: 0 },
+            {
+              scale: 1,
+              duration: DURATION.ui,
+              ease: EASE.pop,
+              scrollTrigger: { trigger: step, start: "top 80%", once: true },
+            },
+          );
         });
-        gsap.fromTo(
-          step.querySelector("[data-hiw='dot']"),
-          { scale: 0 },
-          {
-            scale: 1,
-            duration: DURATION.ui,
-            ease: EASE.pop,
-            scrollTrigger: { trigger: step, start: "top 80%", once: true },
-          },
-        );
-      });
-    }, el);
-    return () => ctx.revert();
+      }, el);
+      return () => ctx.revert();
+    });
   }, []);
 
   return (

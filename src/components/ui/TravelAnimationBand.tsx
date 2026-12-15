@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { prefersReducedMotion } from "@/lib/motion";
+import { prefersReducedMotion } from "@/lib/motion/env";
 
 const TREE_X = [55, 195, 355, 510, 685, 840, 1005, 1155, 1320, 1430];
 

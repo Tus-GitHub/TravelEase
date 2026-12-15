@@ -6,19 +6,16 @@ import Grid from "@/components/common/Grid";
 import Card from "@/components/common/Card";
 import Button from "@/components/common/Button";
 import HeroSection from "@/components/sections/HeroSection";
-import TravelAnimationBand from "@/components/ui/TravelAnimationBand";
-import DestinationMap from "@/components/sections/DestinationMap";
 import VehicleCategories from "@/components/sections/VehicleCategories";
 import FeaturedVehicles from "@/components/sections/FeaturedVehicles";
 import PackageShowcase from "@/components/sections/PackageShowcase";
-import HowItWorks from "@/components/sections/HowItWorks";
-import PackageBuilder from "@/components/sections/PackageBuilder";
 import WhyChooseUs from "@/components/sections/WhyChooseUs";
 import Testimonials from "@/components/sections/Testimonials";
 import { listPublicPackages, listPublicRegions, listPublicVehicles, toCardPackage, toBuilderRegion } from "@/lib/server/catalogue";
 import { cmsText, cmsItems, cmsHeading, type CmsDocument, type CmsSection } from "@/lib/cms";
 import { loadCatalogue } from '@/lib/server/cms-catalogue';
-import CatalogueBrowser from './CatalogueBrowser';
+// Client sections load per page through a client module (see lazy-sections.tsx).
+import { TravelAnimationBand, DestinationMap, HowItWorks, PackageBuilder, CatalogueBrowser } from "./lazy-sections";
 
 function Paragraphs({ text }: { text: string }) {
   return <div className="space-y-4">{text.split(/\n\s*\n/).filter(Boolean).map((paragraph, i) => <p key={i} className="whitespace-pre-line text-muted">{paragraph}</p>)}</div>;

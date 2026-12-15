@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import RevealText from "@/components/motion/RevealText";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { DURATION, EASE, scheduleRefresh } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 export interface SectionHeadingProps {
   eyebrow?: string;
@@ -33,18 +33,20 @@ export default function SectionHeading({
     const el = root.current;
     if (!el || prefersReducedMotion()) return;
     if (!el.querySelector("[data-sh-fade]")) return;
-    const ctx = gsap.context(() => {
-      gsap.from("[data-sh-fade]", {
-        opacity: 0,
-        y: 14,
-        duration: DURATION.ui,
-        ease: EASE.outSoft,
-        stagger: 0.12,
-        scrollTrigger: { trigger: el, start: "top 86%", once: true },
-      });
-    }, el);
-    scheduleRefresh();
-    return () => ctx.revert();
+    return withMotion(({ gsap, DURATION, EASE, scheduleRefresh }) => {
+      const ctx = gsap.context(() => {
+        gsap.from("[data-sh-fade]", {
+          opacity: 0,
+          y: 14,
+          duration: DURATION.ui,
+          ease: EASE.outSoft,
+          stagger: 0.12,
+          scrollTrigger: { trigger: el, start: "top 86%", once: true },
+        });
+      }, el);
+      scheduleRefresh();
+      return () => ctx.revert();
+    });
   }, []);
 
   return (

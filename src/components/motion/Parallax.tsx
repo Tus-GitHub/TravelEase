@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { parallax, scheduleRefresh } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 /**
  * Wraps children in a scrubbed vertical parallax as the block passes through
@@ -29,12 +29,14 @@ export default function Parallax({
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
     if (minWidth && window.innerWidth < minWidth) return;
+    return withMotion(({ gsap, parallax, scheduleRefresh }) => {
 
-    const ctx = gsap.context(() => {
-      parallax(el, { from, to });
-    }, el);
-    scheduleRefresh();
-    return () => ctx.revert();
+      const ctx = gsap.context(() => {
+        parallax(el, { from, to });
+      }, el);
+      scheduleRefresh();
+      return () => ctx.revert();
+    });
   }, [from, to, minWidth]);
 
   return (

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap, prefersReducedMotion } from "@/lib/motion";
-import { revealLines, scheduleRefresh } from "@/lib/motion/presets";
+import { prefersReducedMotion } from "@/lib/motion/env";
+import { withMotion } from "@/lib/motion/load";
 
 /**
  * Line-mask reveal for headings (§23) — each line sits in an `overflow-hidden`
@@ -27,11 +27,13 @@ export default function RevealText({
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
-    const ctx = gsap.context(() => {
-      revealLines(el, { delay, stagger });
-    }, el);
-    scheduleRefresh();
-    return () => ctx.revert();
+    return withMotion(({ gsap, revealLines, scheduleRefresh }) => {
+      const ctx = gsap.context(() => {
+        revealLines(el, { delay, stagger });
+      }, el);
+      scheduleRefresh();
+      return () => ctx.revert();
+    });
   }, [delay, stagger]);
 
   return (

@@ -1,7 +1,7 @@
 import Section from "@/components/common/Section";
 import AnimateInView from "@/components/common/AnimateInView";
 import Button from "@/components/common/Button";
-import TiltCard from "@/components/motion/TiltCard";
+import { TiltCard } from "@/components/cms/lazy-sections";
 import VehicleCard from "@/components/cards/VehicleCard";
 import { listPublicVehicles, toCardVehicle, type PublicVehicle } from "@/lib/server/catalogue";
 import { cmsHeading, cmsText, type CmsSection } from "@/lib/cms";
