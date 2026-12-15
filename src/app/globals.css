@@ -805,3 +805,12 @@ html:has(.auth-scope)::-webkit-scrollbar {
   .fx-traveller { display: none !important; }
   .fx-kenburns { animation: none; transform: none; }
 }
+
+/* Touch screens: tactile press feedback in place of hover. */
+@media (hover: none) {
+  .fx-border-glow, .fx-glow { transition: transform 0.18s ease-out; }
+  .fx-border-glow:active, .fx-glow:active { transform: scale(0.975); }
+}
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  .fx-border-glow:active, .fx-glow:active { transform: none; }
+}

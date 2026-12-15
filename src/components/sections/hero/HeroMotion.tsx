@@ -57,8 +57,18 @@ export default function HeroMotion() {
         removePointer = () => section.removeEventListener("pointermove", onMove);
       }
 
+      // Touch screens have no cursor, so give the depth layers a slow ambient drift instead.
+      const drifts: Array<{ kill: () => void }> = [];
+      if (!isFinePointer()) {
+        layers.forEach((layer, i) => {
+          const depth = Number(layer.dataset.depth) || 0.3;
+          drifts.push(gsap.to(layer, { x: (i % 2 ? 1 : -1) * depth * 46, duration: 6 + i * 1.3, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+        });
+      }
+
       scheduleRefresh();
       return () => {
+        drifts.forEach((d) => d.kill());
         removePointer();
         ctx.revert();
       };

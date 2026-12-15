@@ -104,8 +104,8 @@ export default function HowItWorks({ cms }: { cms?: CmsSection } = {}) {
       {...cmsHeading(cms)}
     >
       <div ref={root}>
-        {/* ── journey track (desktop) ── */}
-        <div data-hiw="track" aria-hidden className="relative mb-10 hidden h-12 lg:block">
+        {/* ── journey track: sticky strip on phones/tablets, inline on desktop ── */}
+        <div data-hiw="track" aria-hidden className="sticky top-[4.25rem] z-10 -mx-4 mb-6 h-12 bg-surface/80 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mb-10 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
           <div data-hiw="rail" className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-line/70 dark:bg-white/10" style={{ left: inset, right: inset }}>
             <div className="absolute inset-0 rounded-full [background:repeating-linear-gradient(90deg,transparent_0_10px,rgb(148_163_184/.35)_10px_20px)]" />
             <div data-hiw="fill" className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-accent-500 via-amber-400 to-tech-400 shadow-[0_0_16px_rgba(245,158,11,0.55)]" />
