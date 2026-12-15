@@ -12,6 +12,7 @@ import StarRating from "@/components/common/StarRating";
 import PackageCard from "@/components/cards/PackageCard";
 import Magnetic from "@/components/motion/Magnetic";
 import Spotlight from "@/components/motion/Spotlight";
+import MotionReveal from "@/components/motion/MotionReveal";
 import {
   getPublicPackage,
   getPublicVehicle,
@@ -72,14 +73,14 @@ export default async function PackageDetailPage({
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-hover shadow-card">
+        <div className="fx-unmask relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-hover shadow-card">
           <Spotlight className="h-full w-full">
             <Image
               src={pkg.imageUrl ?? PACKAGE_IMAGE_FALLBACK}
               alt={pkg.name}
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
+              className="fx-kenburns object-cover"
               priority
             />
           </Spotlight>
@@ -89,7 +90,7 @@ export default async function PackageDetailPage({
           </span>
         </div>
 
-        <div>
+        <div className="fx-stagger">
           <h1 className="font-display text-display-sm text-fg">{pkg.name}</h1>
           {vehicle && <p className="mt-3 rounded-xl border border-line bg-surface-muted p-3 text-sm text-fg">Selected vehicle: {vehicle.name}. Availability is checked for your dates at checkout.</p>}
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
@@ -156,9 +157,9 @@ export default async function PackageDetailPage({
       {!pkg.tripContent&&pkg.stops.length > 0 && (
         <div className="mt-12">
           <h2 className="font-display text-xl font-bold text-fg">Itinerary</h2>
-          <ol className="mt-6 space-y-4 border-l-2 border-line pl-6">
+          <MotionReveal variant="slide" stagger={0.09}><ol className="mt-6 space-y-4 border-l-2 border-line pl-6">
             {pkg.stops.map((s, i) => (
-              <li key={s.touristSpotId} className="relative">
+              <li key={s.touristSpotId} data-reveal className="relative">
                 <span className="absolute -left-[31px] flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
                   {i + 1}
                 </span>
@@ -178,7 +179,7 @@ export default async function PackageDetailPage({
                 )}
               </li>
             ))}
-          </ol>
+          </ol></MotionReveal>
         </div>
       )}
 
@@ -219,13 +220,13 @@ export default async function PackageDetailPage({
       {similar.length > 0 && (
         <div className="mt-14">
           <h2 className="font-display text-xl font-bold text-fg">More in {pkg.regionName}</h2>
-          <div className="mt-6">
+          <MotionReveal variant="flip" stagger={0.15} className="mt-6">
             <Grid cols={{ base: 1, sm: 2, lg: 3 }}>
               {similar.map((p) => (
-                <PackageCard key={p.id} pkg={p} />
+                <div key={p.id} data-reveal className="h-full"><PackageCard pkg={p} /></div>
               ))}
             </Grid>
-          </div>
+          </MotionReveal>
         </div>
       )}
     </Section>

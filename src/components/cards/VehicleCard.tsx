@@ -16,7 +16,7 @@ export interface VehicleCardProps {
 /** Sample fleet card with image, specs, price and a Book Now CTA. */
 export default function VehicleCard({ vehicle }: VehicleCardProps) {
   return (
-    <Card className="flex h-full flex-col transition-shadow duration-300 group-hover:shadow-[0_20px_50px_-12px_rgba(37,99,235,0.35)] group-hover:ring-1 group-hover:ring-primary-400/40">
+    <Card className="fx-shine relative flex h-full flex-col transition-shadow duration-300 group-hover:shadow-[0_20px_50px_-12px_rgba(37,99,235,0.35)] group-hover:ring-1 group-hover:ring-primary-400/40">
       <Link
         href={`/vehicles/${vehicle.id}`}
         className="relative block aspect-[8/5] w-full overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),rgba(7,10,18,0.98))]"
@@ -27,8 +27,10 @@ export default function VehicleCard({ vehicle }: VehicleCardProps) {
             alt={vehicle.name}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-contain"
+            className="object-contain transition-transform duration-700 ease-out group-hover:-translate-x-2 group-hover:scale-[1.07]"
           />
+          {/* Headlight bloom that switches on as the card is hovered. */}
+          <div className="pointer-events-none absolute inset-y-[30%] left-[6%] w-1/3 rounded-full bg-[radial-gradient(ellipse_at_left,rgba(253,230,138,0.45),transparent_70%)] opacity-0 blur-md transition-opacity duration-500 group-hover:opacity-100" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         </Spotlight>
         <span className="absolute left-3 top-3">

@@ -1,6 +1,6 @@
 import Section from "@/components/common/Section";
 import Grid from "@/components/common/Grid";
-import AnimateInView from "@/components/common/AnimateInView";
+import MotionReveal from "@/components/motion/MotionReveal";
 import TestimonialCard from "@/components/cards/TestimonialCard";
 import { testimonials } from "@/data/testimonials";
 import { listPublishedReviews, toTestimonial } from "@/lib/server/reviews";
@@ -20,13 +20,16 @@ export default async function Testimonials({ cms }: { cms?: CmsSection } = {}) {
       subtitle="Real stories from people who booked their journeys with us."
       {...cmsHeading(cms)}
     >
-      <Grid cols={{ base: 1, sm: 2, lg: 4 }}>
-        {items.map((testimonial, i) => (
-          <AnimateInView key={testimonial.id} delay={i * 0.1}>
-            <TestimonialCard testimonial={testimonial} />
-          </AnimateInView>
-        ))}
-      </Grid>
+      {/* Reviews are dealt onto the table like postcards. */}
+      <MotionReveal variant="fan" stagger={0.14} duration={1.2}>
+        <Grid cols={{ base: 1, sm: 2, lg: 4 }}>
+          {items.map((testimonial) => (
+            <div key={testimonial.id} data-reveal className="h-full">
+              <TestimonialCard testimonial={testimonial} />
+            </div>
+          ))}
+        </Grid>
+      </MotionReveal>
     </Section>
   );
 }

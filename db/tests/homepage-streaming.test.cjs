@@ -72,6 +72,9 @@ test('Hero renders useful HTML without effects and preserves CMS image/search vi
     '@/components/packages/TripChoices': () => React.createElement('nav', { 'aria-label': 'Find your next trip' }),
     '@/components/sections/hero/HeroBackdrop': () => React.createElement('div', { 'data-static-backdrop': true }),
     '@/components/sections/hero/ScrollCue': () => null,
+    '@/components/sections/hero/HeroMotion': () => null,
+    '@/components/motion/Magnetic': ({ children }) => children,
+    '@/components/cms/lazy-sections': { TiltCard: ({ children }) => children },
   };
   const mod = { exports: {} };
   new Function('require', 'module', 'exports', compiled)(id => {

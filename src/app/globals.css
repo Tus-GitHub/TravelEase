@@ -561,3 +561,247 @@ html:has(.auth-scope)::-webkit-scrollbar {
 .confetti-6  { animation: confettiFall 1.3s ease-in both 0.25s; }
 .confetti-7  { animation: confettiFall 1.1s ease-in both 0.3s; }
 .confetti-8  { animation: confettiFall 1.5s ease-in both 0.08s; }
+
+/* ═══ Motion FX layer (major animation update) ═══════════════════════════════
+   Pure CSS where possible so nothing waits for hydration, and nothing on the
+   homepage draws to a <canvas> / WebGL (see db/tests/homepage-performance).
+   Everything animates transform / opacity / background-position only. The
+   global reduced-motion net (top of file) collapses every keyframe below to
+   its end state; decorative loops are additionally hidden under it. */
+
+@property --fx-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ── Hero choreography ─────────────────────────────────────────────────────
+   Title lines rise out of their overflow-hidden masks; supporting copy fades
+   up after them. Text is never opacity:0 for the headline (LCP-friendly). */
+@keyframes fx-line-rise {
+  from { transform: translate3d(0, 108%, 0) rotate(2deg); }
+  to   { transform: none; }
+}
+.fx-hero-line {
+  display: block;
+  transform-origin: 0 100%;
+  animation: fx-line-rise 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 140ms + 60ms);
+}
+@keyframes fx-fade-up {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.fx-hero-in {
+  animation: fx-fade-up 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+/* Children cascade in one after another (detail-page info columns). */
+.fx-stagger > * { animation: fx-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fx-stagger > :nth-child(2) { animation-delay: 90ms; }
+.fx-stagger > :nth-child(3) { animation-delay: 170ms; }
+.fx-stagger > :nth-child(4) { animation-delay: 250ms; }
+.fx-stagger > :nth-child(5) { animation-delay: 330ms; }
+.fx-stagger > :nth-child(6) { animation-delay: 410ms; }
+.fx-stagger > :nth-child(7) { animation-delay: 490ms; }
+.fx-stagger > :nth-child(n + 8) { animation-delay: 570ms; }
+
+@keyframes fx-pop-in {
+  0%   { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.94) rotateX(10deg); }
+  100% { opacity: 1; transform: none; }
+}
+.fx-pop-in {
+  animation: fx-pop-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Liquid-gold sheen travelling through the highlighted hero words. */
+@keyframes fx-sheen {
+  from { background-position: 0% 50%; }
+  to   { background-position: -220% 50%; }
+}
+.fx-sheen {
+  background-image: linear-gradient(100deg, #b45309 0%, #d97706 30%, #fde68a 46%, #fff7ed 50%, #fde68a 54%, #d97706 70%, #b45309 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-sheen 7s linear infinite;
+}
+.dark .fx-sheen,
+.fx-sheen.fx-sheen-bright {
+  background-image: linear-gradient(100deg, #fbbf24 0%, #f59e0b 30%, #fef3c7 46%, #ffffff 50%, #fef3c7 54%, #f59e0b 70%, #fbbf24 100%);
+}
+
+/* Radar ping on the brand dot. */
+@keyframes fx-ping {
+  0%   { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(3.2); opacity: 0; }
+}
+.fx-ping { position: relative; }
+.fx-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: fx-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Dashed travel route that "flows" toward the horizon. */
+@keyframes fx-dash-flow { to { stroke-dashoffset: -36; } }
+.fx-route-flow { animation: fx-dash-flow 1.6s linear infinite; }
+
+/* Drifting lantern motes (a handful of DOM dots, no canvas). */
+@keyframes fx-mote {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+  20%  { opacity: var(--o, 0.85); }
+  80%  { opacity: calc(var(--o, 0.85) * 0.8); }
+  100% { opacity: 0; transform: translate3d(var(--dx, 30px), var(--dy, -120px), 0) scale(1); }
+}
+.fx-mote {
+  position: absolute;
+  width: var(--s, 5px);
+  height: var(--s, 5px);
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fde68a 0%, rgb(245 158 11 / 0.65) 45%, transparent 72%);
+  box-shadow: 0 0 12px 2px rgb(245 158 11 / 0.35);
+  opacity: 0;
+  animation: fx-mote var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+  pointer-events: none;
+}
+:root:not(.dark) .fx-mote {
+  background: radial-gradient(circle, #f59e0b 0%, rgb(217 119 6 / 0.55) 45%, transparent 72%);
+  box-shadow: 0 0 10px 1px rgb(217 119 6 / 0.25);
+}
+@media (max-width: 767px) {
+  .fx-mote:nth-child(n + 7) { display: none; }
+}
+
+/* Photo frame opens like a shutter from the centre. */
+@keyframes fx-unmask {
+  from { clip-path: inset(18% 22% 18% 22% round 28px); opacity: 0.4; }
+  to   { clip-path: inset(0 0 0 0 round 16px); opacity: 1; }
+}
+.fx-unmask { animation: fx-unmask 1.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Slow cinematic push-in on photography. */
+@keyframes fx-kenburns {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to   { transform: scale(1.14) translate3d(-2%, -1.5%, 0); }
+}
+.fx-kenburns { animation: fx-kenburns 16s ease-in-out infinite alternate; }
+
+/* ── Card effects ──────────────────────────────────────────────────────────── */
+
+/* Diagonal light sweep across a card / button on hover. */
+@keyframes fx-shine-sweep {
+  from { transform: translate3d(-130%, 0, 0) skewX(-18deg); }
+  to   { transform: translate3d(230%, 0, 0) skewX(-18deg); }
+}
+.fx-shine { isolation: isolate; }
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+}
+.fx-shine:hover::after { animation: fx-shine-sweep 0.95s cubic-bezier(0.22, 0.61, 0.36, 1); }
+
+/* Pointer-following amber glow (coordinates from <PointerGlow />). */
+.fx-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgb(245 158 11 / 0.16), transparent 48%);
+}
+.fx-glow:hover::before { opacity: 1; }
+
+/* Rotating gradient border — a comet orbiting the card edge on hover. */
+@keyframes fx-orbit { to { --fx-angle: 360deg; } }
+.fx-border-glow { position: relative; }
+.fx-border-glow::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(from var(--fx-angle), transparent 0 62%, rgb(245 158 11 / 0.95) 78%, rgb(56 189 248 / 0.8) 88%, transparent 97%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.fx-border-glow:hover::after { opacity: 1; animation: fx-orbit 2.6s linear infinite; }
+
+/* Accent CTA sheen: sweeps on hover; `btn-shine-idle` also glints every few seconds. */
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+}
+.btn-shine:hover::after { animation: fx-shine-sweep 0.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes fx-shine-idle {
+  0%, 72% { transform: translate3d(-130%, 0, 0) skewX(-18deg); }
+  88%, 100% { transform: translate3d(300%, 0, 0) skewX(-18deg); }
+}
+.btn-shine-idle .btn-shine::after,
+.btn-shine-idle.btn-shine::after { animation: fx-shine-idle 5.5s ease-in-out 2.4s infinite; }
+
+/* Route chips: arrows hop forward one after another on hover. */
+.fx-route-chips [data-route-arrow] {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.group:hover .fx-route-chips [data-route-arrow] { transform: translateX(3px); }
+
+/* ── Site chrome ───────────────────────────────────────────────────────────── */
+
+/* Amber/sky sweep across the top edge on every route change. */
+@keyframes fx-route-sweep {
+  0%   { transform: scaleX(0); opacity: 1; }
+  65%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.fx-route-sweep {
+  transform-origin: left center;
+  animation: fx-route-sweep 0.75s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Journey track (How it works): stops light up as the car passes them. */
+.fx-stop { transition: background-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.fx-stop[data-lit="true"] {
+  background-color: #f59e0b;
+  box-shadow: 0 0 0 6px rgb(245 158 11 / 0.18), 0 0 24px 4px rgb(245 158 11 / 0.45);
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-mote,
+  .fx-ping::after,
+  .fx-shine::after,
+  .btn-shine::after,
+  .fx-border-glow::after,
+  .fx-traveller { display: none !important; }
+  .fx-kenburns { animation: none; transform: none; }
+}
