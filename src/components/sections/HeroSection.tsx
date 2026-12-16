@@ -133,7 +133,7 @@ export default function HeroSection({ cms }: { cms?: CmsSection } = {}) {
                   <Image src={imageUrl} alt={cmsText(cms, "imageAlt")} fill priority sizes="(max-width:1024px) 100vw,50vw" className="fx-kenburns object-cover" />
                 </div>
               ) : (
-                <TiltCard max={6}>
+                <TiltCard max={4}>
                   <TripChoices />
                 </TiltCard>
               )}

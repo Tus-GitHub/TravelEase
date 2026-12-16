@@ -9,8 +9,8 @@ import { withMotion } from "@/lib/motion/load";
  * and, once hydrated, wires:
  *  • scroll — backdrop layers sink at different speeds (`data-depth`) while
  *    the copy lifts, softens and recedes as the hero leaves the viewport;
- *  • pointer — depth layers drift opposite the cursor, the trip panel leans
- *    toward it (desktop mouse only).
+ *  • pointer — depth layers drift opposite the cursor, (desktop mouse only). The trip panel
+ *    stays flat — stacked 3D tilts made it skew when the cursor was far away.
  * The hero is fully visible and static without JS / under reduced motion.
  */
 export default function HeroMotion() {
@@ -36,7 +36,7 @@ export default function HeroMotion() {
         if (copy) gsap.timeline({ scrollTrigger: scrub })
           .to(copy, { y: -30, ease: "none", duration: 0.35 })
           .to(copy, { y: -90, opacity: 0.25, filter: "blur(4px)", ease: "power1.in", duration: 0.65 });
-        if (panel) gsap.to(panel, { y: -40, scale: 0.94, rotationX: 8, transformPerspective: 1000, opacity: 0.5, ease: "power1.in", scrollTrigger: scrub });
+        if (panel) gsap.to(panel, { y: -40, opacity: 0.5, ease: "power1.in", scrollTrigger: scrub });
         if (cue) gsap.to(cue, { opacity: 0, y: 20, ease: "none", scrollTrigger: { trigger: section, start: "top top", end: "15% top", scrub: true } });
       }, section);
 
@@ -44,14 +44,10 @@ export default function HeroMotion() {
       let removePointer = () => {};
       if (isFinePointer() && content) {
         const movers = layers.map((layer) => ({ depth: Number(layer.dataset.depth) || 0.3, x: gsap.quickTo(layer, "x", { duration: 1.2, ease: "power3.out" }) }));
-        const leanX = panel ? gsap.quickTo(panel, "rotationY", { duration: 1, ease: "power3.out" }) : null;
-        const shiftX = panel ? gsap.quickTo(panel, "x", { duration: 1, ease: "power3.out" }) : null;
         const onMove = (e: PointerEvent) => {
           if (e.pointerType !== "mouse") return;
           const nx = e.clientX / window.innerWidth - 0.5;
           movers.forEach((m) => m.x(-nx * m.depth * 70));
-          leanX?.(nx * 7);
-          shiftX?.(nx * 14);
         };
         section.addEventListener("pointermove", onMove, { passive: true });
         removePointer = () => section.removeEventListener("pointermove", onMove);

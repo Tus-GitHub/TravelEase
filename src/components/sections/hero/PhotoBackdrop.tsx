@@ -11,7 +11,7 @@ export default function PhotoBackdrop({ src, overlay = 50 }: { src: string; over
   const wash = Math.min(0.9, Math.max(0.2, overlay / 100));
   return (
     <div aria-hidden="true" data-hero-layer="1" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0b1220]">
-      <div data-depth="0.3" className="absolute -inset-y-24 inset-x-0">
+      <div data-depth="0.3" className="absolute -inset-y-24 -inset-x-8">
         <Image src={src} alt="" fill priority quality={50} sizes="100vw" className="fx-kenburns object-cover" />
       </div>
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(4,7,15,${wash + 0.28}) 0%, rgba(4,7,15,${wash}) 48%, rgba(4,7,15,${wash * 0.45}) 100%)` }} />

@@ -37,8 +37,8 @@ export default function TiltCard({
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
+    px.set(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+    py.set(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
   };
   const reset = () => {
     px.set(0.5);
