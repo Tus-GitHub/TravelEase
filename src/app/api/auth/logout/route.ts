@@ -5,7 +5,7 @@ import { matchesRequestOrigin } from "@/lib/server/request-origin";
 
 export async function POST(request: Request) {
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   await destroySession(token);
 
   const response = NextResponse.json({ ok: true });

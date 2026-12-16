@@ -12,10 +12,8 @@ const UUID_RE =
  * recorded for a cancelled booking. Body: { status: 'paid'|'waived',
  * method?, reference? }.
  */
-export async function POST(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });

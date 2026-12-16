@@ -24,22 +24,24 @@ export const revalidate = 60;
 // No pages are prebuilt; each is rendered on first visit, then cached for 60 s (ISR).
 export async function generateStaticParams() { return []; }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { id: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const vehicle = await getPublicVehicle(Number(params.id));
   return {
     title: vehicle ? `${vehicle.name} — Jagdamba Travellers` : "Vehicle — Jagdamba Travellers",
   };
 }
 
-export default async function VehicleDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function VehicleDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const detail = await getPublicVehicle(Number(params.id));
   if (!detail) notFound();
 

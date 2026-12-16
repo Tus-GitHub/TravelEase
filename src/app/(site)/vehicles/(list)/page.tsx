@@ -16,11 +16,12 @@ export const metadata: Metadata = {
     "Chauffeur-driven tempo travellers, luxury cars, family cars and coaches for every kind of trip.",
 };
 
-export default async function VehiclesPage({
-  searchParams,
-}: {
-  searchParams: { date?: string };
-}) {
+export default async function VehiclesPage(
+  props: {
+    searchParams: Promise<{ date?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const date = searchParams.date;
   const dayFilter =
     date && /^\d{4}-\d{2}-\d{2}$/.test(date)

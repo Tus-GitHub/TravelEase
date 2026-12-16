@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/server/auth-guard";
 import { isRoleName, setUserRole } from "@/lib/server/admin/users";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 

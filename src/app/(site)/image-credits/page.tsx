@@ -4,7 +4,8 @@ import credits from "@/data/destination-photo-credits.json";
 
 export const metadata = { title: "Photo credits | Jagdamba Travellers", description: "Photographers, source files and reuse licenses for our destination photographs." };
 
-export default function ImageCreditsPage({ searchParams }: { searchParams: { photo?: string } }) {
+export default async function ImageCreditsPage(props: { searchParams: Promise<{ photo?: string }> }) {
+  const searchParams = await props.searchParams;
   const selected = searchParams.photo;
   const shown = selected ? credits.filter(photo => photo.imageUrl.split("/").pop() === selected) : credits;
   return <main className="section-container py-12 sm:py-20">

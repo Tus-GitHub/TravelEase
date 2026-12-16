@@ -10,7 +10,8 @@ import { TripError } from "@/lib/weekend-trips";
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Weekend Trips — Jagdamba Travellers",description:"Meet new people on a Friday group trip. Explore the itinerary, guide, transport and hotel inclusions, then reserve your seats."};
 const field="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg";
-export default async function Page({searchParams}:{searchParams:Record<string,string|undefined>}) {
+export default async function Page(props:{searchParams:Promise<Record<string,string|undefined>>}) {
+  const searchParams = await props.searchParams;
   let error='';let filters={};
   try{filters=readTripFilters(searchParams);}catch(e){if(e instanceof TripError)error=e.message;else throw e;}
   const [all,items]=await Promise.all([listPublicTrips(),error?Promise.resolve([]):listPublicTrips(filters)]);

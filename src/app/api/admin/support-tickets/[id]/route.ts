@@ -13,10 +13,8 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** GET /api/admin/support-tickets/[id] — the full thread. */
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if (!UUID_RE.test(params.id)) {
@@ -31,10 +29,8 @@ export async function GET(
  * PATCH /api/admin/support-tickets/[id] — reply or change status.
  * Body: { message } to reply, or { status } to move it.
  */
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });

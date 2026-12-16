@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/server/auth-guard";
 import { deleteAdminBlock } from "@/lib/server/availability";
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { blockId: string } },
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ blockId: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 

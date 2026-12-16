@@ -21,12 +21,13 @@ export const metadata: Metadata = {
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-export default async function BookingConfirmPage({
-  params,
-}: {
-  params: { id: string };
-}) {
-  const userId = await getUserIdForToken(cookies().get(SESSION_COOKIE)?.value);
+export default async function BookingConfirmPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
+  const userId = await getUserIdForToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!userId) {
     redirect(`/login?redirect=${encodeURIComponent(`/booking/${params.id}/confirm`)}`);
   }

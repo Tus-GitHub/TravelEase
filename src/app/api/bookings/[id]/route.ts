@@ -23,10 +23,8 @@ const STATUSES: BookingStatus[] = [
 ];
 
 /** GET /api/bookings/[id] — 404 if it doesn't exist or the caller may not see it (§26). */
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (!UUID_RE.test(params.id)) {
@@ -45,10 +43,8 @@ export async function GET(
  * (plan.md §8), or let the owner edit `customerNotes` while the booking is
  * still Draft / PendingPayment.
  */
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });

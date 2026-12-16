@@ -4,7 +4,8 @@ import {dbErrorResponse} from "@/lib/server/api-errors";
 import {deleteState,updateState,type StateInput} from "@/lib/server/admin/geography";
 import {cleanGeographyName} from "@/lib/geography";
 import {readBoundedJsonObject} from "@/lib/server/http-json";
-export async function PATCH(request:Request,{params}:{params:{id:string}}){
+export async function PATCH(request:Request, props:{params: Promise<{id:string}>}) {
+ const params = await props.params;
  const auth=await requireRole("admin");if(!auth.ok)return auth.response;const id=Number(params.id);if(!Number.isSafeInteger(id)||id<1)return NextResponse.json({error:"Invalid state."},{status:400});
  let body:Record<string,unknown>;try{body=await readBoundedJsonObject(request.body,8192);}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
  const input:Partial<StateInput>={};
@@ -14,7 +15,8 @@ export async function PATCH(request:Request,{params}:{params:{id:string}}){
  try{const item=await updateState(id,input,auth.user.id);return item?NextResponse.json({item}):NextResponse.json({error:"Not found."},{status:404});}
  catch(error){const response=dbErrorResponse(error,{fk:"Choose an existing region.",unique:"That state already exists in this region."});if(response)return response;throw error;}
 }
-export async function DELETE(_request:Request,{params}:{params:{id:string}}){
+export async function DELETE(_request:Request, props:{params: Promise<{id:string}>}) {
+ const params = await props.params;
  const auth=await requireRole("admin");if(!auth.ok)return auth.response;const id=Number(params.id);if(!Number.isSafeInteger(id)||id<1)return NextResponse.json({error:"Invalid state."},{status:400});
- try{return await deleteState(id,auth.user.id)?NextResponse.json({ok:true}):NextResponse.json({error:"Not found."},{status:404});}catch(error){const response=dbErrorResponse(error);if(response)return response;throw error;}
+ try{return (await deleteState(id,auth.user.id))?NextResponse.json({ok:true}):NextResponse.json({error:"Not found."},{status:404});}catch(error){const response=dbErrorResponse(error);if(response)return response;throw error;}
 }

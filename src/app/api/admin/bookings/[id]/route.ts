@@ -22,10 +22,8 @@ const STATUSES: BookingStatus[] = [
   "Refunded",
 ];
 
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if (!UUID_RE.test(params.id)) {
@@ -41,10 +39,8 @@ export async function GET(
  *   { status, reason? }               — advance the booking (via transitionBooking)
  *   { assignedAgentUserId | null }    — assign / clear the agent
  */
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });

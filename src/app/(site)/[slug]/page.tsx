@@ -9,11 +9,13 @@ export async function generateStaticParams() { return []; }
 function slugOr404(slug: string) {
   try { if (slug === "home") notFound(); return validateCmsSlug(slug); } catch { notFound(); }
 }
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const page = await getPublishedCmsPage(slugOr404(params.slug));
   return page ? { title: page.seo.title, description: page.seo.description } : { robots: { index: false, follow: false } };
 }
-export default async function CustomPage({ params }: { params: { slug: string } }) {
+export default async function CustomPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const page = await getPublishedCmsPage(slugOr404(params.slug));
   if (!page) notFound();
   return <CmsRenderer document={page} />;

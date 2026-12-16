@@ -114,7 +114,7 @@ export async function POST(request: Request) {
 
   const date = typeof body.startDate === "string" ? new Date(body.startDate) : undefined;
   if (date && Number.isNaN(date.getTime())) return NextResponse.json({ error: "Choose a valid travel date." }, { status: 400 });
-  const rule = await resolvePricingRule(bookingTypeId, vehicleTypeId, vehicleId, date) ?? (packagePlan && packagePlan.pricePerPerson > 0 ? PER_PERSON_PACKAGE_RULE : !packagePlan && trip.bookingType === "package" && vehicleId !== null ? await resolveVehicleDailyRule(vehicleId) : null);
+  const rule = (await resolvePricingRule(bookingTypeId, vehicleTypeId, vehicleId, date)) ?? (packagePlan && packagePlan.pricePerPerson > 0 ? PER_PERSON_PACKAGE_RULE : !packagePlan && trip.bookingType === "package" && vehicleId !== null ? await resolveVehicleDailyRule(vehicleId) : null);
   if (!rule) {
     return NextResponse.json(
       { error: "No pricing is configured for this trip yet." },
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ quote });
   }
 
-  const userId = await getUserIdForToken(cookies().get(SESSION_COOKIE)?.value);
+  const userId = await getUserIdForToken((await cookies()).get(SESSION_COOKIE)?.value);
   const applied = await validateCoupon(couponCode, quote.subtotal, userId);
   if (!applied.ok) {
     return NextResponse.json({ quote, couponError: applied.reason });

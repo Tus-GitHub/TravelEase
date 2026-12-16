@@ -8,8 +8,9 @@ import { uploadImage, discardUpload, ImageError } from "@/lib/server/cloudinary"
 import { uploadWasRolledBack } from "@/lib/server/upload-persistence";
 
 export const runtime = "nodejs";
-export async function POST(request: Request, { params }: { params: { id: string } }) {
-  const auth = await requireRole("admin"); if (!auth.ok) return auth.response;
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const auth = await requireRole("admin");if (!auth.ok) return auth.response;
   try {
     if (!matchesRequestOrigin(request)) throw new CmsError("Invalid origin.", 403);
     const page = await getCmsPage(params.id);

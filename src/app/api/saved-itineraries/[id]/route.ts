@@ -9,10 +9,8 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** PATCH /api/saved-itineraries/[id] — rename the caller's saved trip. Body: { title }. */
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (!UUID_RE.test(params.id)) {
@@ -35,10 +33,8 @@ export async function PATCH(
 }
 
 /** DELETE /api/saved-itineraries/[id] — remove the caller's saved trip. */
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (!UUID_RE.test(params.id)) {

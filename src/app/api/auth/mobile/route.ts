@@ -20,7 +20,7 @@ async function start(request: Request, linking: boolean) {
   }
   let link: { userId: string; token: string } | undefined;
   if (linking) {
-    const token = cookies().get(SESSION_COOKIE)?.value;
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
     const userId = await getUserIdForToken(token);
     const user = userId ? await findUserById(userId) : undefined;
     if (!token || !user || !user.email_verified_at) return NextResponse.json({ error: "Sign in with a verified account first." }, { status: 401 });

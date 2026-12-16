@@ -12,7 +12,8 @@ export const metadata: Metadata = {
     "Ready-made getaways and guided custom packages. Explore the itinerary, included stays and meals, and per-person prices.",
 };
 
-export default async function PackagesPage({ searchParams }: { searchParams: { regionId?: string } }) {
+export default async function PackagesPage(props: { searchParams: Promise<{ regionId?: string }> }) {
+  const searchParams = await props.searchParams;
   const rows = await listPublicPackages();
   const regionId = /^\d+$/.test(searchParams.regionId || '') ? Number(searchParams.regionId) : 0;
   const packages = rows.filter(p => !regionId || p.regionId === regionId).map(toCardPackage);

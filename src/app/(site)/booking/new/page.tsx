@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   title: "Confirm your booking — Jagdamba Travellers",
 };
 
-export default function BookingNewPage({searchParams}:{searchParams:{departure?:string}}) {
+export default async function BookingNewPage(props:{searchParams: Promise<{departure?:string}>}) {
+  const searchParams = await props.searchParams;
   return (
     <Section
       bg="gray"

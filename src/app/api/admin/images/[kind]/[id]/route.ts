@@ -8,9 +8,10 @@ import { matchesRequestOrigin } from "@/lib/server/request-origin";
 import { readBoundedJsonObject } from "@/lib/server/http-json";
 
 export const runtime = "nodejs";
-type Context = { params: { kind: string; id: string } };
+type Context = { params: Promise<{ kind: string; id: string }> };
 
-async function handle(request: Request, { params }: Context) {
+async function handle(request: Request, context: Context) {
+  const params = await context.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   const { kind } = params;

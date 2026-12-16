@@ -29,22 +29,24 @@ import BookingFlow from "@/components/booking/BookingFlow";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { id: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const pkg = await getPublicPackage(params.id);
   return { title: pkg ? `${pkg.name} — Jagdamba Travellers` : "Package — Jagdamba Travellers" };
 }
 
-export default async function PackageDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { vehicle?: string };
-}) {
+export default async function PackageDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ vehicle?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const pkg = await getPublicPackage(params.id);
   if (!pkg) notFound();
   if (searchParams.vehicle && !/^[1-9]\d{0,8}$/.test(searchParams.vehicle)) notFound();

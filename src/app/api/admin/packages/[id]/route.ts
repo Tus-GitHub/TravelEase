@@ -7,10 +7,8 @@ import { TripError } from "@/lib/weekend-trips";
 import { readBoundedJsonObject } from "@/lib/server/http-json";
 import { matchesRequestOrigin } from "@/lib/server/request-origin";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!matchesRequestOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
@@ -111,10 +109,8 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 

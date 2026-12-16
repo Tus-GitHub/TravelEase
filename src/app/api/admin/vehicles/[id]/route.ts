@@ -6,10 +6,8 @@ import { matchesRequestOrigin } from "@/lib/server/request-origin";
 import { PricingError } from "@/lib/server/admin/pricing";
 import { readBoundedJsonObject } from "@/lib/server/http-json";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
   if(!matchesRequestOrigin(request))return NextResponse.json({error:"Invalid origin."},{status:403});
@@ -93,10 +91,8 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 

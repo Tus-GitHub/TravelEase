@@ -7,8 +7,11 @@ import { hotelProviderConfigured } from "@/lib/server/hotel-provider";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Hotel stays — Jagdamba Travellers", description: "Explore hotel stays near your travel destinations and ask our team for help.", robots: { index: false, follow: false } };
-export default async function HotelsPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
-  let destinations: HotelDestination[] = []; let loadFailed = false;
+export default async function HotelsPage(
+  props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
+) {
+  const searchParams = await props.searchParams;
+  let destinations: HotelDestination[] = [];let loadFailed = false;
   try { destinations = await listHotelDestinations(); } catch { loadFailed = true; }
   const today = hotelToday();
   const connected = hotelProviderConfigured();

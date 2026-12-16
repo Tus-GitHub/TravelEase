@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   let linking = false;
   let returnTo = "/";
   try {
-    const encrypted = cookies().get(MOBILE_FLOW_COOKIE)?.value;
+    const encrypted = (await cookies()).get(MOBILE_FLOW_COOKIE)?.value;
     if (!encrypted) throw new Error("Missing flow");
     const flow = await openMobileFlow(encrypted, config);
     linking = Boolean(flow.userId);
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     const code = params.get("code");
     if (!code || code.length > 4096 || params.getAll("code").length !== 1) throw new Error("Invalid code");
     const identity = await verifyMobileCode(config, flow, code, appOrigin());
-    const result = await finishMobileLogin(identity, flow, cookies().get(SESSION_COOKIE)?.value);
+    const result = await finishMobileLogin(identity, flow, (await cookies()).get(SESSION_COOKIE)?.value);
     await logActivity({ userId: result.userId, action: result.linked ? "user.mobile_link" : "user.login",
       entityType: "user", entityId: result.userId, details: { provider: "authgear" }, ipAddress: clientIp(request) });
     if (result.linked) return redirect("/profile", "mobile-linked");

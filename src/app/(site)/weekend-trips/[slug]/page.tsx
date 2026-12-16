@@ -6,8 +6,12 @@ import Button from "@/components/common/Button";
 import { getPublicTrip } from "@/lib/server/weekend-public";
 import { formatTripDate } from "@/lib/weekend-trips";
 export const dynamic="force-dynamic";
-export async function generateMetadata({params}:{params:{slug:string}}):Promise<Metadata>{const t=await getPublicTrip(params.slug);return {title:t?`${t.title} — Weekend Trips`:'Trip not found',description:t?.content.summary};}
-export default async function Page({params}:{params:{slug:string}}) {
+export async function generateMetadata(props:{params: Promise<{slug:string}>}):Promise<Metadata> {
+  const params = await props.params;
+  const t=await getPublicTrip(params.slug);return {title:t?`${t.title} — Weekend Trips`:'Trip not found',description:t?.content.summary};
+}
+export default async function Page(props:{params: Promise<{slug:string}>}) {
+  const params = await props.params;
   const trip=await getPublicTrip(params.slug);if(!trip)notFound();
   return <main className="pb-20 pt-20"><section className="relative min-h-[30rem] bg-primary-950 text-white"><Image src={trip.content.imageUrl} alt={trip.content.imageAlt||trip.title} fill priority sizes="100vw" className="object-cover"/><div className="absolute inset-0 bg-gradient-to-r from-primary-950/95 via-primary-950/65 to-black/20"/><div className="relative mx-auto max-w-7xl px-5 py-16 sm:py-24"><Button href="/weekend-trips" variant="glass" size="sm">All Friday trips</Button><p className="mt-9 text-xs font-semibold uppercase tracking-[.25em] text-accent-400">{trip.region} · Friday, together</p><h1 className="mt-4 max-w-3xl font-display text-4xl font-bold sm:text-6xl">{trip.title}</h1><p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">{trip.content.summary}</p><p className="mt-7 text-sm font-semibold">{formatTripDate(trip.startsAt)} IST · From {trip.pickupCity}</p>{trip.bookable && trip.availableSeats > 0 && <Button href={`/booking/new?departure=${trip.id}`} variant="accent" className="mt-6 lg:hidden">Reserve seats · ₹{trip.pricePerPerson.toLocaleString("en-IN")}</Button>}</div></section>
     <div className="mx-auto grid max-w-7xl gap-10 px-5 pt-12 lg:grid-cols-[minmax(0,1fr)_22rem]"><div className="min-w-0 space-y-12"><section><h2 className="font-display text-3xl font-bold">A weekend worth sharing</h2><p className="mt-5 whitespace-pre-line leading-relaxed text-muted">{trip.content.description}</p></section>

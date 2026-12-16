@@ -8,7 +8,7 @@ import { MapServiceError } from "@/lib/server/map-services";
 // Session-gated so it can't be used as an open geocoding proxy; login also
 // naturally throttles abuse. Only the profile location picker calls this.
 export async function GET(request: Request) {
-  const userId = await getUserIdForToken(cookies().get(SESSION_COOKIE)?.value);
+  const userId = await getUserIdForToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!userId) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }

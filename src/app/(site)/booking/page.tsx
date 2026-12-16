@@ -7,7 +7,10 @@ import { getPublicVehicle, listPublicPackages, listPublicRegions, listPublicVehi
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Plan your trip — Jagdamba Travellers", description: "Choose a ready-made travel package, join a weekend group or create your own itinerary." };
 
-export default async function BookingPage({ searchParams }: { searchParams: { vehicle?: string; mode?: string; region?: string; spot?: string } }) {
+export default async function BookingPage(
+  props: { searchParams: Promise<{ vehicle?: string; mode?: string; region?: string; spot?: string }> }
+) {
+  const searchParams = await props.searchParams;
   if (searchParams.vehicle && !/^[1-9]\d{0,8}$/.test(searchParams.vehicle)) notFound();
   const [vehicle, rows, regions, availableVehicles] = await Promise.all([
     searchParams.vehicle ? getPublicVehicle(Number(searchParams.vehicle)) : null,

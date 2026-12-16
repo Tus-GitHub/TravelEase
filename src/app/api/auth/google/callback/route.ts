@@ -31,7 +31,7 @@ function clearOauthCookies(res: NextResponse): NextResponse {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const jar = cookies();
+  const jar = await cookies();
   const stateCookie = jar.get("g_oauth_state")?.value;
   const nonceCookie = jar.get("g_oauth_nonce")?.value;
 

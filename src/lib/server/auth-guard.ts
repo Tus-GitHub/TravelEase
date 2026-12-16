@@ -16,7 +16,7 @@ export type Guard =
   | { ok: false; response: NextResponse };
 
 export async function optionalUser(): Promise<PublicUser | null> {
-  const userId = await getUserIdForToken(cookies().get(SESSION_COOKIE)?.value);
+  const userId = await getUserIdForToken((await cookies()).get(SESSION_COOKIE)?.value);
   const row = userId ? await findUserById(userId) : undefined;
   return row ? toPublicUser(row) : null;
 }

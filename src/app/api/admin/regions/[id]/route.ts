@@ -4,10 +4,8 @@ import { dbErrorResponse } from "@/lib/server/api-errors";
 import { deleteRegion, updateRegion } from "@/lib/server/admin/geography";
 import { cleanGeographyName } from "@/lib/geography";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 
@@ -38,10 +36,8 @@ export async function PATCH(
   } catch(error) { const response=dbErrorResponse(error,{unique:"That region already exists. Add its states in the States tab."});if(response)return response;throw error; }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await requireRole("admin");
   if (!auth.ok) return auth.response;
 
