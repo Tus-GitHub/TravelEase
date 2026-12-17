@@ -39,6 +39,7 @@
     "test:itinerary-db": "node --experimental-strip-types --import ./db/tests/_register.mjs --env-file=.env.local db/tests/itinerary-catalogue.test.ts --dev",
     "test:hotels": "node --experimental-strip-types --import ./db/tests/_register.mjs --test db/tests/hotels.test.ts",
     "test:hotel-db": "node --experimental-strip-types --import ./db/tests/_register.mjs --env-file=.env.local db/tests/hotel-destinations.test.ts --dev",
+    "test:rate-limit": "node --experimental-strip-types --import ./db/tests/_register.mjs --env-file=.env.local db/tests/rate-limit-shared.mjs",
     "test:contact": "node --experimental-strip-types --import ./db/tests/_register.mjs --test db/tests/contact.test.ts",
     "test:booking-email": "node --experimental-strip-types --import ./db/tests/_register.mjs --test db/tests/booking-email.test.ts",
     "test:booking-contact": "node --experimental-strip-types --import ./db/tests/_register.mjs --test db/tests/booking-contact.test.ts",

@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const { body } = input;
 
   const ip = clientIp(request) ?? "unknown";
-  const rl = checkRateLimit(`forgot:${ip}`, 5, 15 * 60 * 1000);
+  const rl = await checkRateLimit(`forgot:${ip}`, 5, 15 * 60 * 1000);
   if (!rl.ok) return rl.response;
 
   const email = body.email?.trim() ?? "";

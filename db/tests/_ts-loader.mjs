@@ -13,6 +13,9 @@ import { fileURLToPath } from "node:url";
 const SRC = new URL("../../src/", import.meta.url);
 
 export async function resolve(specifier, context, nextResolve) {
+  // Next ships CommonJS entry points without ESM "exports"; resolve the file explicitly under plain Node.
+  if (specifier === "next/server") return nextResolve("next/server.js", context);
+
   // Path alias `@/x` -> <repo>/src/x, trying common extensions / index files.
   if (specifier.startsWith("@/")) {
     const rest = specifier.slice(2);

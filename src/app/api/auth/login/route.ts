@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const rememberMe = body.rememberMe === true;
 
   const ip = clientIp(request) ?? "unknown";
-  const rl = checkRateLimit(`login:${ip}:${email.toLowerCase()}`, 10, 10 * 60 * 1000);
+  const rl = await checkRateLimit(`login:${ip}:${email.toLowerCase()}`, 10, 10 * 60 * 1000);
   if (!rl.ok) return rl.response;
 
   if (!email || !password) {
