@@ -7,6 +7,7 @@ import Link from "next/link";
 import Card from "@/components/common/Card";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
+import PetalBurst from "@/components/motion/PetalBurst";
 import FormField, { fieldBase } from "@/components/forms/FormField";
 import { useSiteContact } from "@/context/SiteContactContext";
 import { contactReasons, supportHours } from "@/data/pages";
@@ -76,8 +77,11 @@ export default function ContactForm() {
       <Card padded hover={false}>
         {reference ? (
           <div ref={confirmation} tabIndex={-1} role="status" className="flex flex-col items-center py-10 text-center outline-none">
-            <span className="animate-pop-check flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Icon name="check" className="h-6 w-6" />
+            <span className="relative">
+              <span className="animate-pop-check flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Icon name="check" className="h-6 w-6" />
+              </span>
+              <PetalBurst />
             </span>
             <h2 className="mt-4 font-display text-lg font-bold text-fg">
               Thanks, {form.name.split(" ")[0] || "there"}!

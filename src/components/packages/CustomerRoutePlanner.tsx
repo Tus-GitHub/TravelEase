@@ -5,6 +5,7 @@ import Button from "@/components/common/Button";
 import DestinationPhoto from "@/components/common/DestinationPhoto";
 import Icon from "@/components/common/Icon";
 import DateInput from "@/components/controls/DateInput";
+import PetalBurst from "@/components/motion/PetalBurst";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteContact } from "@/context/SiteContactContext";
 import { suggestionPath, type RouteTemplate } from "@/lib/route-templates";
@@ -189,8 +190,9 @@ function RouteRequest({ route, vehicleId, vehicleRates }: { route: RouteTemplate
         className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8"
       >
         <div className="flex items-start gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
             <Icon name="check" className="h-6 w-6" />
+            <PetalBurst />
           </span>
           <div>
             <h3 className="font-display text-2xl font-bold text-fg">Booking request received</h3>
