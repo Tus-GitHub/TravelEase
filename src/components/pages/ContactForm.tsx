@@ -39,7 +39,12 @@ export default function ContactForm() {
   const mounted = useRef(true);
   const confirmation = useRef<HTMLDivElement>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort(); }; }, []);
-  useEffect(() => { if (reference) confirmation.current?.focus(); }, [reference]);
+  // The short confirmation replaces a tall form: bring it back into view, clear of the fixed navbar.
+  useEffect(() => {
+    if (!reference) return;
+    confirmation.current?.focus({ preventScroll: true });
+    confirmation.current?.scrollIntoView({ block: "nearest" });
+  }, [reference]);
 
   const set =
     (key: keyof typeof form) =>
@@ -76,7 +81,7 @@ export default function ContactForm() {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr]">
       <Card padded hover={false}>
         {reference ? (
-          <div ref={confirmation} tabIndex={-1} role="status" className="flex flex-col items-center py-10 text-center outline-none">
+          <div ref={confirmation} tabIndex={-1} role="status" className="flex scroll-mt-24 flex-col items-center py-10 text-center outline-none">
             <span className="relative">
               <span className="animate-pop-check flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <Icon name="check" className="h-6 w-6" />

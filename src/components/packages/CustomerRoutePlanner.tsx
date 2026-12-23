@@ -69,6 +69,11 @@ function RouteRequest({ route, vehicleId, vehicleRates }: { route: RouteTemplate
   const [busy, setBusy] = useState(false);
   const [ticket, setTicket] = useState<{ id: string; reference: string } | null>(null);
   const inFlight = useRef(false);
+  const received = useRef<HTMLDivElement>(null);
+  // The short confirmation replaces a tall form: bring it back into view, clear of the fixed navbar.
+  useEffect(() => {
+    if (ticket) received.current?.scrollIntoView({ block: "nearest" });
+  }, [ticket]);
   const key = "route-request-" + route.id;
 
   const places = useMemo(
@@ -186,8 +191,9 @@ function RouteRequest({ route, vehicleId, vehicleRates }: { route: RouteTemplate
   if (ticket) {
     return (
       <div
+        ref={received}
         role="status"
-        className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8"
+        className="scroll-mt-24 rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8"
       >
         <div className="flex items-start gap-4">
           <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
