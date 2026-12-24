@@ -24,7 +24,89 @@ function fitted(context, text, x, y, max, size, font) {
 }
 
 /** A shopfront: the name of the place over its photograph, with one line of news underneath. */
-export function signPicture({ title, line, tint }, fonts, photo) {
+/** A painted scene for a shop with no photograph: hills and a fort, or one of our travellers on the road. */
+function drawing(c, x, y, w, h, coach) {
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.translate(x, y);
+  const sky = c.createLinearGradient(0, 0, 0, h * 0.8);
+  sky.addColorStop(0, "#3b5b9d");
+  sky.addColorStop(0.55, "#f08a6a");
+  sky.addColorStop(1, "#ffd08a");
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = "#fff0b8";
+  c.beginPath();
+  c.arc(w * 0.72, h * 0.34, h * 0.13, 0, Math.PI * 2);
+  c.fill();
+  const hill = (color, points) => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, h);
+    for (const [px, py] of points) c.lineTo(px * w, py * h);
+    c.lineTo(w, h);
+    c.fill();
+  };
+  hill("#a5708a", [[0, 0.62], [0.2, 0.4], [0.36, 0.58], [0.58, 0.36], [0.8, 0.62], [1, 0.46]]);
+  hill("#6f7a55", [[0, 0.74], [0.25, 0.6], [0.45, 0.72], [0.7, 0.56], [1, 0.72]]);
+  // A fort on the near ridge.
+  c.fillStyle = "#b9523a";
+  c.fillRect(w * 0.1, h * 0.54, w * 0.24, h * 0.12);
+  for (let i = 0; i < 4; i++) {
+    const tx = w * (0.1 + i * 0.075);
+    c.fillRect(tx, h * 0.49, w * 0.028, h * 0.1);
+    c.beginPath();
+    c.arc(tx + w * 0.014, h * 0.49, w * 0.022, Math.PI, 0);
+    c.fill();
+  }
+  c.fillStyle = "#c68a55";
+  c.fillRect(0, h * 0.72, w, h * 0.28);
+  c.fillStyle = "#2f2a31";
+  if (coach) {
+    c.fillRect(0, h * 0.78, w, h * 0.18);
+    c.fillStyle = "#fbbf24";
+    for (let i = 0; i < 9; i++) c.fillRect(i * w * 0.12, h * 0.868, w * 0.06, h * 0.012);
+    const left = w * 0.2;
+    const width = w * 0.6;
+    c.fillStyle = "#1e3a8a";
+    c.beginPath();
+    c.roundRect(left, h * 0.45, width, h * 0.37, [34, 70, 16, 16]);
+    c.fill();
+    c.fillStyle = "#cfe4ff";
+    for (let i = 0; i < 5; i++) c.fillRect(left + width * (0.06 + i * 0.165), h * 0.5, width * 0.14, h * 0.14);
+    c.fillStyle = "#f59e0b";
+    c.fillRect(left, h * 0.68, width, h * 0.035);
+    for (const at of [0.2, 0.8]) {
+      c.fillStyle = "#17151a";
+      c.beginPath();
+      c.arc(left + width * at, h * 0.82, h * 0.085, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#cbd5e1";
+      c.beginPath();
+      c.arc(left + width * at, h * 0.82, h * 0.035, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else {
+    c.beginPath();
+    c.moveTo(w * 0.52, h * 0.72);
+    c.lineTo(w * 0.57, h * 0.72);
+    c.lineTo(w * 0.82, h);
+    c.lineTo(w * 0.22, h);
+    c.fill();
+    c.strokeStyle = "#fbbf24";
+    c.lineWidth = 7;
+    c.setLineDash([22, 18]);
+    c.beginPath();
+    c.moveTo(w * 0.545, h * 0.73);
+    c.lineTo(w * 0.52, h);
+    c.stroke();
+  }
+  c.restore();
+}
+
+export function signPicture({ id, title, line, tint }, fonts, photo) {
   return canvasTexture(700, 680, (c, w, h) => {
     c.fillStyle = "#fff6e6";
     c.fillRect(0, 0, w, h);
@@ -42,29 +124,7 @@ export function signPicture({ title, line, tint }, fonts, photo) {
       const sw = (w - 48) / scale;
       const sh = height / scale;
       c.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, 24, top, w - 48, height);
-    } else {
-      const sky = c.createLinearGradient(0, top, 0, top + height);
-      sky.addColorStop(0, "#1e3a8a");
-      sky.addColorStop(1, "#f59e0b");
-      c.fillStyle = sky;
-      c.fillRect(24, top, w - 48, height);
-      // Hills and a road, for a shop with no photograph yet.
-      c.fillStyle = "#172554";
-      c.beginPath();
-      c.moveTo(24, top + height);
-      c.lineTo(230, top + 190);
-      c.lineTo(340, top + 280);
-      c.lineTo(500, top + 150);
-      c.lineTo(w - 24, top + height);
-      c.fill();
-      c.fillStyle = "#fbbf24";
-      c.beginPath();
-      c.moveTo(w / 2 - 14, top + 290);
-      c.lineTo(w / 2 + 14, top + 290);
-      c.lineTo(w / 2 + 90, top + height);
-      c.lineTo(w / 2 - 90, top + height);
-      c.fill();
-    }
+    } else drawing(c, 24, top, w - 48, height, id === "vehicles");
     c.fillStyle = "#3b1d0c";
     fitted(c, line, w / 2, h - 58, w - 56, 46, (s) => `600 ${s}px ${fonts.sans}`);
   });

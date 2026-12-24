@@ -87,7 +87,8 @@ export default async function HifiPage() {
       },
       photos: {
         packages: cards[0]?.imageUrl ?? "",
-        weekend: trips.rows[0]?.content.imageUrl ?? "",
+        // With no departure open, another of our destinations stands in.
+        weekend: trips.rows[0]?.content.imageUrl ?? cards[1]?.imageUrl ?? "",
         vehicles: vehicles.rows.find((v) => v.imageUrl)?.imageUrl ?? "",
         plan: regions.rows[0] ? regionPhoto(regions.rows[0]) : "",
       },
