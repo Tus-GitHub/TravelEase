@@ -342,7 +342,7 @@ function Help() {
           ["/help", "Help centre"],
           ["/hotels", "Hotels"],
           ["/install", "Add to home screen"],
-          ["/policy", "Booking policy"],
+          ["/policy/cancellation", "Cancellation policy"],
           ["/terms", "Terms"],
           ["/privacy", "Privacy"],
         ].map(([href, label]) => (
