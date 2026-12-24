@@ -9,6 +9,7 @@ import Icon from "@/components/common/Icon";
 import Avatar from "@/components/common/Avatar";
 import ThemeToggle from "@/components/common/ThemeToggle";
 import UserMenu from "@/components/layout/UserMenu";
+import ViewSwitch from "@/components/layout/ViewSwitch";
 import { navLinks } from "@/data/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -112,6 +113,7 @@ export default function Navbar({ cmsNavigation, header, previewPath }: { cmsNavi
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
           {header?.buttonLabel && <Button href={header.buttonHref} variant="accent" size="sm">{header.buttonLabel}</Button>}
+          <ViewSwitch tone={darkSurface ? "light" : "default"} />
           <ThemeToggle tone={darkSurface ? "light" : "default"} />
           {isLoading ? null : user ? (
             <UserMenu user={user} onLogout={() => logout()} />
@@ -149,6 +151,7 @@ export default function Navbar({ cmsNavigation, header, previewPath }: { cmsNavi
       >
         <ul className="section-container flex flex-col gap-1 py-4">
           {user && <li className="mb-2 grid grid-cols-2 gap-2 border-b border-line-subtle pb-3"><Link href="/profile" onClick={() => setIsOpen(false)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface-muted px-3 py-2.5 text-sm font-semibold text-fg"><Icon name="user" className="h-4 w-4" />My account</Link><Link href="/profile/bookings" onClick={() => setIsOpen(false)} className="flex min-h-11 items-center justify-center rounded-xl bg-surface-muted px-3 py-2.5 text-sm font-semibold text-fg">My bookings</Link>{user.role === "admin" && <Link href="/admin" onClick={() => setIsOpen(false)} className="col-span-2 flex min-h-11 items-center justify-center rounded-xl border border-line px-3 py-2.5 text-sm font-semibold text-fg">Admin panel</Link>}</li>}
+          <li className="flex items-center justify-between gap-3 px-3 py-2"><span className="text-sm font-semibold text-fg">View</span><ViewSwitch /></li>
           <li><Link href="/install" onClick={() => setIsOpen(false)} className="block rounded-xl px-3 py-3 text-sm font-semibold text-accent-600 dark:text-accent-400">Add to home screen</Link></li>
           {links.map((link) => {
             const active = isActive(link.href);

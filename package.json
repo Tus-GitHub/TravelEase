@@ -25,6 +25,8 @@
     "test:bookings": "node --experimental-strip-types db/tests/bookings.test.ts",
     "test:refund": "node --experimental-strip-types db/tests/refund.test.ts",
     "publish": "node db/publish.js",
+    "hall:picture": "node scripts/hall-picture.mjs",
+    "test:hifi": "node --test db/tests/hifi.test.mjs",
     "test:db-hardening": "node --experimental-strip-types --import ./db/tests/_register.mjs --env-file=.env.local db/tests/db-hardening.test.ts --dev",
     "db:setup-dev-role": "node --experimental-strip-types --env-file=.env.local db/setup-dev-runtime-role.mjs --dev",
     "test:concurrency": "node --experimental-strip-types --import ./db/tests/_register.mjs --env-file=.env.local db/tests/concurrency.test.ts --dev",

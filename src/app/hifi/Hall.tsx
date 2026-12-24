@@ -1,0 +1,243 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useReducer, useRef, useState } from "react";
+
+import ViewSwitch from "@/components/layout/ViewSwitch";
+import { useAuth } from "@/context/AuthContext";
+import { useSiteContact } from "@/context/SiteContactContext";
+import { labAddress, LAB_HOME, readArrival } from "@/lib/hifi/plan.mjs";
+import { ARRIVAL_BLUR } from "./arrival-blur";
+import Counter, { TITLES } from "./Counters";
+import type { CounterName, HallData } from "./types";
+
+interface State {
+  status: "loading" | "ready" | "flat";
+  touch: boolean;
+  sound: boolean;
+  /** Has the visitor set off yet. */
+  moved: boolean;
+  leaving: "" | "lab" | "normal";
+}
+/** What the page can ask of the view (lib/hifi/hall.mjs). */
+interface World {
+  ready: Promise<unknown>;
+  begin(): void;
+  open(counter: CounterName): void;
+  close(): void;
+  leave(where: { to: string }): void;
+  comeBack(): void;
+  setSound(on: boolean): void;
+  dispose(): void;
+}
+
+const first: State = { status: "loading", touch: false, sound: true, moved: false, leaving: "" };
+const PLACES = Object.keys(TITLES) as CounterName[];
+
+const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+export default function Hall({ data }: { data: HallData }) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const contact = useSiteContact();
+  const [state, tell] = useReducer((before: State, change: Partial<State>) => ({ ...before, ...change }), first);
+  const [counter, setCounter] = useState<CounterName | null>(null);
+  const [picture, setPicture] = useState(false);
+  const [notice, setNotice] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pad = useRef<HTMLDivElement>(null);
+  const hall = useRef<World | null>(null);
+  const lab = useRef<string>(LAB_HOME);
+  const came = useRef<ReturnType<typeof readArrival> | null>(null);
+  const news = useRef(data.news);
+
+  useEffect(() => {
+    let gone = false;
+    let rescue = 0;
+    // Read once: the address is tidied below, and in development this effect runs twice.
+    const arrival = (came.current ??= readArrival(window.location.search));
+    lab.current = labAddress(document.referrer, window.location.hostname);
+    queueMicrotask(() => !gone && setPicture(arrival.picture));
+    if (arrival.fromLab) {
+      // Coming in from TS Labs happens once; a reload or a shared link should not repeat it.
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function go(to: string) {
+      if (to !== "lab") {
+        router.push(to);
+        return;
+      }
+      window.location.assign(lab.current);
+      // If the lab never answers, do not strand anyone in front of a blank page.
+      rescue = window.setTimeout(() => {
+        hall.current?.comeBack();
+        setNotice("TS Labs did not answer. Try again in a moment.");
+      }, 12000);
+    }
+    const stopRescue = () => window.clearTimeout(rescue);
+    window.addEventListener("pagehide", stopRescue);
+    import("@/lib/hifi/hall.mjs")
+      .then(async (module) => {
+        if (gone) return;
+        const openHall = module.openHall as unknown as (options: object) => Promise<World>;
+        const opened = await openHall({
+          canvas: canvas.current,
+          pad: pad.current,
+          arrival,
+          still,
+          news: news.current,
+          tell: ({ picked, ...change }: Partial<State> & { picked?: CounterName }) => {
+            if (gone) return;
+            if (picked) setCounter(picked);
+            tell(change);
+          },
+          go,
+        });
+        if (!gone) {
+          hall.current = opened;
+          // The picture stays up until the signs have their photographs, so one turns into the other.
+          await opened.ready;
+        }
+        if (gone) {
+          opened.dispose();
+          return;
+        }
+        tell({ status: "ready" });
+        opened.begin();
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        if (!gone) tell({ status: "flat" });
+      });
+    return () => {
+      gone = true;
+      stopRescue();
+      window.removeEventListener("pagehide", stopRescue);
+      hall.current?.dispose();
+      hall.current = null;
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const { status, touch, moved, leaving } = state;
+
+  // The counters work with or without the 3D view; when it is there, the camera follows them.
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (counter) hall.current?.open(counter);
+    else hall.current?.close();
+  }, [counter, status]);
+
+  const close = useCallback(() => setCounter(null), []);
+  const live = status === "ready" && !leaving && !picture;
+
+  function toNormal(e: ReactMouseEvent<HTMLAnchorElement>) {
+    if (!plainClick(e) || status !== "ready") return;
+    e.preventDefault();
+    hall.current?.leave({ to: "/" });
+  }
+  function toLab(e: ReactMouseEvent<HTMLAnchorElement>) {
+    e.currentTarget.href = lab.current;
+    if (!plainClick(e) || status !== "ready") return;
+    e.preventDefault();
+    hall.current?.leave({ to: "lab" });
+  }
+
+  return (
+    <main
+      className="hall"
+      data-status={status}
+      data-touch={touch || undefined}
+      data-open={counter || undefined}
+      data-leaving={leaving || undefined}
+      data-picture={picture || undefined}
+    >
+      <canvas
+        ref={canvas}
+        tabIndex={-1}
+        aria-label="A Jaipur street at first light, with shops for packages, weekend trips, our vehicles and planning a trip. The buttons below open each of them."
+      />
+      {/* The picture TS Labs flies into on the way here. The walk starts from exactly this spot. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="hall-poster" src="/hall/arrival.webp" alt="" fetchPriority="high" style={ARRIVAL_BLUR ? { backgroundImage: `url(${ARRIVAL_BLUR})` } : undefined} />
+
+      <header className="hall-top">
+        <div className="hall-name">
+          <h1>Jagdamba Travellers</h1>
+          <a href={LAB_HOME} onClick={toLab}>
+            ‹ TS Labs
+          </a>
+        </div>
+        <div className="hall-tools">
+          <a className="hall-chip call" href={`tel:${contact.phone.replace(/\s/g, "")}`}>
+            Call us
+          </a>
+          <button type="button" className="hall-chip" onClick={() => setCounter("bookings")}>
+            {user ? user.name.split(" ")[0] : "Sign in"}
+          </button>
+          <button type="button" className="hall-chip sound" disabled={!live} aria-pressed={state.sound} onClick={() => hall.current?.setSound(!state.sound)}>
+            {state.sound ? "Sound on" : "Sound off"}
+          </button>
+          <ViewSwitch hifi onNormal={toNormal} />
+        </div>
+      </header>
+
+      <section className={"hall-welcome" + (status !== "loading" && !moved && !counter && !leaving ? " on" : "")} inert={moved || Boolean(counter)}>
+        <h2>
+          Less planning. <em>More memories.</em>
+        </h2>
+        <p>
+          {status === "flat"
+            ? "The 3D street could not be drawn on this device. Everything still opens from the buttons below."
+            : touch
+              ? "Tap a shop, or use the buttons below. The circle walks and dragging looks around."
+              : "Click a shop, or use the buttons below. Scroll or press ↑ to walk, drag to look around."}
+        </p>
+        <button type="button" className="hall-go big" onClick={() => setCounter("plan")}>
+          Plan my trip
+        </button>
+      </section>
+
+      <p className="hall-hint" role="status">
+        {notice || (status === "loading" ? "Waking the street…" : "")}
+      </p>
+
+      <nav className="hall-ways" aria-label="Places">
+        {PLACES.map((place) => (
+          <button type="button" key={place} aria-pressed={counter === place} onClick={() => setCounter(counter === place ? null : place)}>
+            {TITLES[place]}
+          </button>
+        ))}
+      </nav>
+
+      <div className="hall-pad" ref={pad} aria-hidden="true">
+        <svg className="hall-ring" viewBox="0 0 128 128">
+          <circle cx="64" cy="64" r="63" />
+          <path d="M57 17l7-7 7 7M57 111l7 7 7-7M17 57l-7 7 7 7M111 57l7 7-7 7" />
+        </svg>
+        <svg className="knob" viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="22" />
+        </svg>
+      </div>
+
+      {counter && !leaving ? <Counter name={counter} data={data} onClose={close} /> : null}
+
+      <noscript>
+        <div className="hall-flat">
+          <h2>The Hi-Fi view needs JavaScript</h2>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="hall-go" href="/">
+            Open the normal view
+          </a>
+        </div>
+      </noscript>
+    </main>
+  );
+}

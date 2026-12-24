@@ -1,0 +1,571 @@
+/*
+ * The Hi-Fi view: a Jaipur street at first light, in Jagdamba's own blue, amber and type. It is
+ * always morning, whatever theme the rest of the site is using.
+ */
+body:has(.hall) {
+  overflow: hidden;
+  padding: 0;
+  background: #1a2547;
+}
+.hall {
+  --ink: #fff7ea;
+  --dim: rgb(255 247 234 / 0.82);
+  --line: rgb(255 247 234 / 0.2);
+  --amber: #f59e0b;
+  --navy: #172554;
+  --glass: rgb(13 21 38 / 0.86);
+  --edge: clamp(12px, 2.4vw, 36px);
+  --low: max(14px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  color: var(--ink);
+  background: #1a2547;
+  color-scheme: dark;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+.hall canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+.hall-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: center / cover;
+  pointer-events: none;
+  transition: opacity 0.9s;
+}
+.hall:not([data-status="loading"]) .hall-poster,
+.hall[data-picture] .hall-poster {
+  opacity: 0;
+}
+.hall[data-status="flat"] canvas {
+  display: none;
+}
+/* The way out: a fade to the colour of where the visitor is going. */
+.hall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fbf9f5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.75s;
+}
+.hall[data-leaving]::after {
+  opacity: 1;
+}
+.hall[data-leaving="lab"]::after {
+  background: #03060b;
+}
+.hall[data-picture] > :not(canvas) {
+  display: none;
+}
+
+.hall h1,
+.hall h2,
+.hall h3 {
+  font-family: var(--font-poppins), var(--font-inter), sans-serif;
+  text-wrap: balance;
+}
+.hall button,
+.hall a {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hall :is(a, button, input):focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ---- Top ---- */
+.hall-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: max(14px, env(safe-area-inset-top)) var(--edge) 36px;
+  background: linear-gradient(rgb(10 16 34 / 0.62), transparent);
+  pointer-events: none;
+}
+.hall-top a,
+.hall-top button {
+  pointer-events: auto;
+}
+.hall-name h1 {
+  font-size: clamp(19px, 2.4vw, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 2px 14px rgb(10 16 34 / 0.6);
+}
+.hall-name a {
+  display: inline-block;
+  padding: 6px 0 4px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.hall-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hall-chip {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgb(13 21 38 / 0.6);
+}
+.hall-chip:disabled {
+  opacity: 0.55;
+}
+.hall-tools .view-switch {
+  pointer-events: auto;
+  border-color: var(--line);
+  background: rgb(13 21 38 / 0.6);
+}
+.hall-tools .view-switch a:not([aria-current]) {
+  color: var(--dim);
+}
+
+/* ---- Welcome ---- */
+.hall-welcome {
+  position: absolute;
+  bottom: calc(var(--low) + 78px);
+  left: 50%;
+  width: min(660px, 100% - 24px);
+  text-align: center;
+  text-shadow: 0 2px 16px rgb(40 14 6 / 0.85);
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.6s, transform 0.6s;
+  pointer-events: none;
+}
+.hall-welcome.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.hall-welcome h2 {
+  font-size: clamp(26px, 3.8vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+}
+.hall-welcome em {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 600;
+  color: #fcd34d;
+}
+.hall-welcome p {
+  margin: 8px 0 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.hall-welcome.on button {
+  pointer-events: auto;
+}
+
+.hall-go,
+.hall-ghost {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: none;
+}
+.hall-go {
+  color: var(--navy);
+  background: var(--amber);
+}
+.hall-go:hover {
+  background: #fbbf24;
+}
+.hall-go.big {
+  min-height: 48px;
+  padding: 0 30px;
+  font-size: 15px;
+  box-shadow: 0 10px 30px rgb(40 14 6 / 0.45);
+}
+.hall-ghost {
+  border-color: var(--line);
+  color: var(--ink);
+  background: rgb(255 247 234 / 0.06);
+}
+.hall-ghost:hover {
+  background: rgb(255 247 234 / 0.14);
+}
+
+.hall-hint {
+  position: absolute;
+  inset: auto 16px calc(var(--low) + 60px);
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink);
+  text-shadow: 0 1px 10px rgb(40 14 6 / 0.9);
+  pointer-events: none;
+}
+
+/* ---- The six places ---- */
+.hall-ways {
+  position: absolute;
+  bottom: var(--low);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  transform: translateX(-50%);
+}
+.hall-ways button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hall-ways button:hover {
+  background: rgb(255 247 234 / 0.12);
+}
+.hall-ways button[aria-pressed="true"] {
+  color: var(--navy);
+  background: var(--amber);
+}
+
+/* ---- A counter ---- */
+.hall-counter {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  bottom: calc(var(--low) + 68px);
+  z-index: 3;
+  display: flex;
+  width: min(480px, 100% - 24px);
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: 0 30px 80px rgb(5 10 24 / 0.55);
+  backdrop-filter: blur(16px);
+  user-select: text;
+  -webkit-user-select: text;
+  animation: hall-in 0.4s ease both;
+}
+.hall-counter[data-counter="plan"] {
+  width: min(1040px, 100% - 24px);
+}
+.hall-counter:focus {
+  outline: none;
+}
+.hall-counter > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.hall-counter > header h2 {
+  font-size: 22px;
+  font-weight: 800;
+}
+.hall-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+}
+.hall-body {
+  min-height: 0;
+  flex: 1;
+  padding: 16px 18px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hall-note {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+.hall-input {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 14px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 16px;
+  color: var(--ink);
+  background: rgb(5 10 24 / 0.6);
+}
+.hall-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.hall-list:empty {
+  display: none;
+}
+.hall-list:not(.plain) li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgb(255 247 234 / 0.04);
+}
+.hall-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 160px;
+  min-height: 96px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: linear-gradient(160deg, #1e3a8a, #b45309);
+}
+.hall-list h3 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.hall-list p {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.hall-list .hall-price,
+.hall-price {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fcd34d;
+}
+.hall-price small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.hall-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hall-body > .hall-row {
+  margin-bottom: 14px;
+}
+.hall-list .hall-go,
+.hall-list .hall-ghost {
+  min-height: 36px;
+  padding: 0 15px;
+  font-size: 13px;
+}
+.hall-list.plain a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.hall-list.plain strong,
+.hall-list.plain small {
+  display: block;
+  font-size: 14px;
+}
+.hall-list.plain small {
+  font-size: 12px;
+  color: var(--dim);
+}
+.hall-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.hall-links a {
+  padding: 6px 0;
+  text-decoration: underline;
+}
+/* The contact form sits in one column: the counter is narrow even on a wide screen. */
+.hall-contact .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The site's own forms bring their page spacing; the counter has its own. */
+.hall-plan section {
+  padding: 0;
+  background: transparent;
+}
+.hall-plan .section-container {
+  max-width: none;
+  padding: 0;
+}
+
+@keyframes hall-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+.hall-flat {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: #1a2547;
+}
+
+/* Touch: the joystick from TS Labs */
+.hall-pad {
+  position: absolute;
+  bottom: var(--low);
+  left: max(14px, env(safe-area-inset-left));
+  display: none;
+  width: 108px;
+  height: 108px;
+  pointer-events: none;
+}
+.hall[data-touch][data-status="ready"] .hall-pad {
+  display: block;
+}
+.hall[data-open] .hall-pad {
+  visibility: hidden;
+}
+.hall-pad svg {
+  position: absolute;
+}
+.hall-ring {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: rgb(13 21 38 / 0.45);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.hall-ring path {
+  fill: none;
+}
+.hall-pad .knob {
+  inset: 30px;
+  width: 48px;
+  height: 48px;
+  fill: rgb(245 158 11 / 0.82);
+}
+
+/* Narrow screens: the places become a grid of six, the counter a sheet from below. */
+@media (max-width: 760px) {
+  .hall-chip {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .hall-tools {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .hall-tools .view-switch a {
+    padding-inline: 10px;
+  }
+  .hall-ways {
+    right: 10px;
+    left: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: 20px;
+    transform: none;
+  }
+  .hall-ways button {
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+  .hall-pad {
+    bottom: calc(var(--low) + 112px);
+  }
+  /* The sky is the empty part of a tall screen. */
+  .hall-welcome {
+    top: calc(max(14px, env(safe-area-inset-top)) + 112px);
+    bottom: auto;
+  }
+  .hall-hint {
+    bottom: calc(var(--low) + 112px);
+  }
+  .hall-counter,
+  .hall-counter[data-counter="plan"] {
+    top: max(56px, env(safe-area-inset-top));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .hall[data-open] .hall-ways {
+    display: none;
+  }
+  .hall-body {
+    padding-bottom: calc(var(--low) + 16px);
+  }
+  .hall-list:not(.plain) li {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .hall-welcome p {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall-counter {
+    animation: none;
+  }
+  .hall-welcome,
+  .hall-poster,
+  .hall::after {
+    transition: none;
+  }
+}
