@@ -1,15 +1,21 @@
 import type { Metadata, Viewport } from "next";
 
 import { listPublicPackages, listPublicRegions, listPublicVehicles, toBuilderRegion, toCardPackage, type PublicVehicle } from "@/lib/server/catalogue";
+import { listRouteTemplates } from "@/lib/server/route-templates";
 import { listPublicTrips } from "@/lib/server/weekend-public";
+import { destinationCities } from "@/lib/destination-explorer";
+import { destinationPhotoCredit } from "@/lib/destination-photo";
+import { geographyKey } from "@/lib/geography";
+import { packagesFor } from "@/lib/hifi/guide.mjs";
+import { ROADS } from "@/lib/hifi/plan.mjs";
 import { regionPhoto } from "@/lib/region-photo";
 import Hall from "./Hall";
-import type { HallData } from "./types";
+import type { CityCard, HallData, RoadCard } from "./types";
 import "./hall.css";
 
 export const metadata: Metadata = {
   title: "Hi-Fi street — Jagdamba Travellers",
-  description: "Walk a Jaipur street at first light: travel packages, weekend trips, our vehicles and your own route, all in one place.",
+  description: "Walk a Jaipur street at first light and on to the cities of India: travel packages, weekend trips, our vehicles and your own route, all in one place.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1a2547" };
 export const dynamic = "force-dynamic";
@@ -41,20 +47,72 @@ function vehicleRates(vehicles: PublicVehicle[]) {
 }
 
 export default async function HifiPage() {
-  const [packages, trips, vehicles, regions] = await Promise.all([
+  const [packages, trips, vehicles, regions, routes] = await Promise.all([
     read(listPublicPackages()),
     read(listPublicTrips()),
     read(listPublicVehicles()),
     read(listPublicRegions()),
+    read(listRouteTemplates(true)),
   ]);
   const cards = packages.rows.map(toCardPackage);
   const builderRegions = regions.rows.map(toBuilderRegion);
 
   const cheapest = cards.length ? Math.min(...cards.map((p) => p.pricePerPerson)) : 0;
   const seats = vehicles.rows.length ? Math.max(...vehicles.rows.map((v) => v.seatingCapacity)) : 0;
-  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+  const cities: CityCard[] = destinationCities(builderRegions).map((city) => ({
+    key: city.key,
+    name: city.name,
+    state: city.state,
+    regionId: city.region.id,
+    regionName: city.region.name,
+    road: ROADS.find((road) => road.cities.some((name) => geographyKey(name) === geographyKey(city.name)))?.id ?? "",
+    // The same test the planner makes (CustomerRoutePlanner). If the routes did not load, it says so itself.
+    routed:
+      routes.failed ||
+      routes.rows.some((route) => String(route.regionId) === city.region.id && route.places.some((place) => place.cityName === city.name || city.spots.some((spot) => spot.id === String(place.id)))),
+    spots: city.spots.map((spot) => ({
+      id: spot.id,
+      name: spot.name,
+      tag: spot.tag,
+      description: spot.description,
+      image: spot.imageUrl,
+      credit: destinationPhotoCredit(spot.imageUrl) ?? "",
+    })),
+  }));
+  const roads: RoadCard[] = ROADS.map((road) => {
+    // In the order they are met, leaving out any the catalogue no longer has.
+    const along = road.cities.flatMap((name) => {
+      const city = cities.find((item) => geographyKey(item.name) === geographyKey(name));
+      return city ? [{ name, city }] : [];
+    });
+    const region = regions.rows.length ? (along[0]?.city.regionName ?? road.region) : road.region;
+    const inRegion = cities.filter((city) => city.regionName === region).length;
+    const offers = cards.filter((p) => p.region === region).length;
+    return {
+      id: road.id,
+      name: region,
+      line: [inRegion ? count(inRegion, "city", "cities") : "", offers ? count(offers, "package") : ""].filter(Boolean).join(" · "),
+      cities: along.map(({ name, city }) => {
+        const { here, nearby } = packagesFor(city, cards);
+        const best = here[0] ?? nearby[0];
+        return {
+          key: city.key,
+          name,
+          spots: city.spots.slice(0, 3).map(({ name: title, tag, image }) => ({ name: title, tag, image })),
+          packages: {
+            line: here.length ? `${count(here.length, "trip")} here from ${rupees(Math.min(...here.map((p) => p.pricePerPerson)))}` : nearby.length ? `${count(nearby.length, "trip")} in the ${region}` : "Plan your own trip",
+            image: best?.imageUrl ?? "",
+          },
+        };
+      }),
+    };
+  });
 
   const data: HallData = {
+    cities,
+    roads,
     packages: cards,
     trips: trips.rows.map((t) => ({
       slug: t.slug,
@@ -77,7 +135,7 @@ export default async function HifiPage() {
     })),
     regions: builderRegions,
     vehicleRates: vehicleRates(vehicles.rows),
-    failed: { packages: packages.failed, trips: trips.failed, vehicles: vehicles.failed },
+    failed: { packages: packages.failed, trips: trips.failed, vehicles: vehicles.failed, cities: regions.failed },
     news: {
       lines: {
         packages: cards.length ? `${count(cards.length, "package")} from ${rupees(cheapest)}` : "Ready-made getaways",

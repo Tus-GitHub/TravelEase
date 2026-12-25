@@ -1,49 +1,22 @@
 // What stands in the Hi-Fi view. Everything still is merged into two meshes (lit and glowing) so a
 // phone can draw it; only the signs, flowers, kites, birds and petals are separate.
 import {
-  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color,
-  ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group, HemisphereLight,
-  IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry,
-  Points, PointsMaterial, Quaternion, RepeatWrapping, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry,
+  AdditiveBlending, BufferGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide,
+  Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+  PlaneGeometry, Points, PointsMaterial, Quaternion, RepeatWrapping, RingGeometry, Shape, ShapeGeometry,
   Sprite, SpriteMaterial, TorusGeometry, Vector3,
 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { archShape, createKit, dice } from "./kit.mjs";
+import { LANDMARKS } from "./landmarks.mjs";
 import { canvasTexture, plate, roadPicture } from "./paint.mjs";
-import { BOARD_Z, GATE_Z, PLACES, ROAD_END } from "./plan.mjs";
+import { BOARD_Z, CHOWK, GATE_Z, onRoad, PLACES, ROADS, roadSign } from "./plan.mjs";
 
-export const HAZE = 0xf0a96e;
-
-/** A repeatable scatter, so the street is the same on every visit and in the arrival picture. */
-function dice(seed) {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-export function buildScene({ fonts, signs, board, stones }) {
+export function buildScene({ fonts, signs, board, stones, roads }) {
   const group = new Group();
   const random = dice(20260);
-  const lit = [];
-  const glow = [];
+  const kit = createKit(group);
+  const { lit, glow, add, box, post, ball, dome, lay } = kit;
   const kept = []; // textures and materials the caller does not know about
-
-  function add(list, geometry, color, x = 0, y = 0, z = 0, turn = 0) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (g !== geometry) geometry.dispose();
-    g.deleteAttribute("uv");
-    if (turn) g.rotateY(turn);
-    g.translate(x, y, z);
-    const c = new Color(color);
-    const n = g.getAttribute("position").count;
-    const colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
-    g.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    if (!g.getAttribute("normal")) g.computeVertexNormals();
-    list.push(g);
-  }
-  const box = (w, h, d, color, x, y, z, turn = 0, list = lit) => add(list, new BoxGeometry(w, h, d), color, x, y, z, turn);
-  const post = (r, h, color, x, y, z, list = lit) => add(list, new CylinderGeometry(r, r, h, 8), color, x, y, z);
-  const ball = (r, color, x, y, z, list = lit) => add(list, new SphereGeometry(r, 10, 8), color, x, y, z);
-  const dome = (r, color, x, y, z) => add(lit, new SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), color, x, y, z);
 
   const flat = (map, w, h, options = {}) => {
     const material = new MeshBasicMaterial({ map, toneMapped: false, ...options });
@@ -52,66 +25,22 @@ export function buildScene({ fonts, signs, board, stones }) {
     return mesh;
   };
 
-  /* ---- Sky and light ---- */
-  const sky = new Mesh(
-    new SphereGeometry(400, 32, 20),
-    new ShaderMaterial({
-      side: BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: { uTime: { value: 0 } },
-      vertexShader: `varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-      fragmentShader: `
-        uniform float uTime; varying vec3 vDir;
-        float hash(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
-        float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
-        void main(){
-          vec3 d=normalize(vDir); float y=max(d.y,0.0);
-          vec3 c=mix(vec3(1.00,0.68,0.40), vec3(0.93,0.56,0.55), smoothstep(0.0,0.16,y));
-          c=mix(c, vec3(0.22,0.42,0.66), smoothstep(0.12,0.5,y));
-          c=mix(c, vec3(0.07,0.13,0.33), smoothstep(0.45,1.0,y));
-          // Laid on a flat ceiling, so there is no seam and far clouds thin into streaks.
-          vec2 q=d.xz/(y+0.2)*vec2(1.7,3.4)+vec2(uTime*0.012,0.0);
-          float cloud=noise(q)*0.6+noise(q*2.3)*0.4;
-          c=mix(c, vec3(1.0,0.83,0.66), smoothstep(0.56,0.82,cloud)*smoothstep(0.03,0.12,y)*(1.0-smoothstep(0.22,0.46,y))*0.75);
-          vec3 sun=normalize(vec3(0.16,0.15,-1.0)); float k=max(dot(d,sun),0.0);
-          c+=vec3(0.9,0.42,0.12)*pow(k,28.0)*0.55 + vec3(1.0,0.9,0.66)*smoothstep(0.9989,0.9993,k);
-          gl_FragColor=vec4(c,1.0);
-        }`,
-    }),
-  );
-  group.add(sky);
-  group.add(new HemisphereLight(0xcfdcff, 0x9a5a36, 2.1));
-  const dawn = new DirectionalLight(0xffc890, 1.7);
-  dawn.position.set(3, 6, 8);
-  group.add(dawn);
-
   /* ---- Ground and road ---- */
-  const lay = (w, d, color, z, y = 0, x = 0) => add(lit, new PlaneGeometry(w, d).rotateX(-Math.PI / 2), color, x, y, z);
   lay(400, 60, 0xc98f62, 0);
   lay(400, 300, 0x9a9a4e, -180);
   lay(14.4, 40, 0xd9a67a, -9, 0.004);
   for (let z = 9; z > -28; z -= 1.2) for (const x of [-3.9, -2.9, 2.9, 3.9]) lay(0.94, 1.14, random() > 0.5 ? 0xcf9a70 : 0xc18a62, z, 0.008, x);
   const roadMap = roadPicture();
   roadMap.wrapS = roadMap.wrapT = RepeatWrapping;
-  roadMap.repeat.set(1, 24);
-  const road = new Mesh(new PlaneGeometry(4.4, 110).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: roadMap }));
-  road.position.set(0, 0.016, -44);
+  roadMap.repeat.set(1, 16);
+  const road = new Mesh(new PlaneGeometry(4.4, 73).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: roadMap }));
+  road.position.set(0, 0.016, -25.5);
   group.add(road);
 
   /* ---- Havelis down both sides of the street ---- */
   const PINKS = [0xd9735a, 0xc75f4c, 0xe08a62, 0xcb6a63, 0xd98456];
   const TRIM = 0xffe8cc;
-  const arch = (w, h) => {
-    const s = new Shape();
-    s.moveTo(-w, 0);
-    s.lineTo(-w, h);
-    s.quadraticCurveTo(-w * 0.9, h + w * 0.9, 0, h + w * 1.45);
-    s.quadraticCurveTo(w * 0.9, h + w * 0.9, w, h);
-    s.lineTo(w, 0);
-    return new ShapeGeometry(s, 6);
-  };
+  const arch = (w, h) => new ShapeGeometry(archShape(w, h), 6);
   function haveli(side, z, length, height, color) {
     const front = side * 6.6;
     const facing = -side * (Math.PI / 2);
@@ -290,7 +219,7 @@ export function buildScene({ fonts, signs, board, stones }) {
     targets.push(face);
   }
   // Trees along the verges.
-  for (let z = -31; z > -105; z -= 3.6) {
+  for (let z = -31; z > -56; z -= 3.6) {
     for (const side of [-1, 1]) {
       if (Math.abs(z - PLACES.bookings.z) < 4 && side < 0) continue;
       if (Math.abs(z - PLACES.help.z) < 4 && side > 0) continue;
@@ -310,12 +239,12 @@ export function buildScene({ fonts, signs, board, stones }) {
       add(lit, new ConeGeometry(spread * 0.95, h, 6), color, x, h / 2 - 0.4, z + (random() - 0.5) * 8, random() * 3);
     }
   };
-  ridge(-175, 0x8d7fa6, 34, 26, 13);
-  ridge(-135, 0x6f7f74, 22, 20, 13);
-  ridge(-105, 0x6d8450, 11, 15, 13);
+  ridge(-205, 0x8d7fa6, 40, 30, 13);
+  ridge(-168, 0x6f7f74, 24, 24, 13);
+  ridge(-140, 0x6d8450, 11, 19, 13);
   {
-    const x = -27;
-    const z = -96;
+    const x = -34;
+    const z = -128;
     box(16, 4.2, 3, 0xe7a96b, x, 7.4, z);
     for (let k = -3; k <= 3; k++) box(1.1, 0.8, 3, 0xe7a96b, x + k * 2.4, 9.9, z);
     for (const dx of [-8.4, -2.8, 2.8, 8.4]) {
@@ -324,10 +253,45 @@ export function buildScene({ fonts, signs, board, stones }) {
     }
     add(lit, new ConeGeometry(15, 6, 8), 0x8c7a4a, x, 2.6, z);
   }
-  // A board at the end of the road.
-  for (const x of [-1.6, 1.6]) post(0.07, 2.6, 0x52617a, x, 1.3, ROAD_END - 4);
-  const farewell = plate("Safe journey", fonts, { width: 768, height: 200, paper: "#14532d", ink: "#fefce8" });
-  flat(farewell, 3.8, 1).position.set(0, 2.5, ROAD_END - 3.9);
+
+  /* ---- The crossroads ---- */
+  add(lit, new CircleGeometry(CHOWK.r + 1.4, 48).rotateX(-Math.PI / 2), 0xd9a67a, CHOWK.x, 0.018, CHOWK.z);
+  add(lit, new CircleGeometry(CHOWK.r + 0.6, 48).rotateX(-Math.PI / 2), 0x3f383c, CHOWK.x, 0.024, CHOWK.z);
+  add(lit, new RingGeometry(CHOWK.island + 0.5, CHOWK.island + 0.62, 40).rotateX(-Math.PI / 2), 0xe8ddc4, CHOWK.x, 0.03, CHOWK.z);
+  // A bed of marigolds in the middle, low enough to see every road over it.
+  add(lit, new CylinderGeometry(1.75, 1.85, 0.36, 28), 0xffe8cc, CHOWK.x, 0.18, CHOWK.z);
+  add(lit, new CylinderGeometry(1.55, 1.55, 0.1, 28), 0x4b7a35, CHOWK.x, 0.38, CHOWK.z);
+  post(0.16, 1.1, 0xffe8cc, CHOWK.x, 0.8, CHOWK.z);
+  dome(0.42, 0xc75f4c, CHOWK.x, 1.3, CHOWK.z);
+  ball(0.09, 0xf5b301, CHOWK.x, 1.76, CHOWK.z);
+  for (const road of ROADS) {
+    const place = roadSign(road);
+    const turn = place.turn;
+    const middle = onRoad(road, 32);
+    const strip = (w, color, y) => add(lit, new PlaneGeometry(w, 48).rotateX(-Math.PI / 2), color, middle.x, y, middle.z, turn);
+    strip(3.9, 0xd9a67a, 0.012);
+    strip(3.1, 0x3f383c, 0.02);
+    for (let along = 10; along < 54; along += 3) {
+      const dash = onRoad(road, along);
+      add(lit, new PlaneGeometry(0.12, 1.4).rotateX(-Math.PI / 2), 0xf5b301, dash.x, 0.028, dash.z, turn);
+    }
+    const c = Math.cos(turn);
+    const s = Math.sin(turn);
+    const at = (u, v, w) => [place.x + u * c + w * s, v, place.z - u * s + w * c];
+    for (const u of [-1, 1]) {
+      post(0.09, 6.4, 0x52617a, ...at(u * (place.width / 2 + 0.05), 3.2, -0.14));
+      ball(0.15, 0xf5b301, ...at(u * (place.width / 2 + 0.05), 6.48, -0.14));
+    }
+    box(place.width + 0.2, place.height + 0.18, 0.12, 0xfff1d6, ...at(0, place.y, -0.1), turn);
+    const face = flat(roads[road.id], place.width, place.height);
+    face.position.set(...at(0, place.y, 0.001));
+    face.rotation.y = turn;
+    face.userData = { counter: "cities", road: road.id };
+    targets.push(face);
+    // The first city's landmark, far down its road.
+    const far = onRoad(road, 58);
+    kit.within(far.x, 0, far.z, turn, 0.92, () => LANDMARKS[road.cities[0]](kit));
+  }
 
   /* ---- The arch back to TS Labs ---- */
   const gz = GATE_Z + 1.5;
@@ -439,11 +403,8 @@ export function buildScene({ fonts, signs, board, stones }) {
   shade(-4.25, -4.6, 1.2, 1.9);
   shade(-4.6, -23.9, 1.5, 2.9);
 
-  const solid = new Mesh(mergeGeometries(lit), new MeshLambertMaterial({ vertexColors: true }));
-  const bright = new Mesh(mergeGeometries(glow), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-  for (const g of [...lit, ...glow]) g.dispose();
-  group.add(solid, bright);
-  kept.push(roadMap, halo, farewell, labSign, dot, shadeMap);
+  kit.finish();
+  kept.push(roadMap, halo, labSign, dot, shadeMap);
 
   return {
     group,
@@ -452,7 +413,6 @@ export function buildScene({ fonts, signs, board, stones }) {
     departures,
     kept,
     update(time) {
-      sky.material.uniforms.uTime.value = time;
       kites.forEach((kite, i) => {
         const h = kite.userData.home;
         kite.position.set(h.x + Math.sin(time * 0.35 + i) * 1.6, h.y + Math.sin(time * 0.6 + i * 2) * 0.8, h.z);

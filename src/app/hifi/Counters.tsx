@@ -7,7 +7,9 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import BookingStatusBadge from "@/components/booking/BookingStatusBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteContact } from "@/context/SiteContactContext";
-import type { CounterName, HallData } from "./types";
+import { findCities, packagesFor } from "@/lib/hifi/guide.mjs";
+import type { TravelPackage } from "@/types";
+import type { CityCard, CounterName, HallData } from "./types";
 
 // The real booking and contact forms, fetched only when their counter is first opened.
 const loading = () => <p className="hall-note" role="status">Opening the counter…</p>;
@@ -15,6 +17,8 @@ const PackageBuilder = dynamic(() => import("@/components/sections/PackageBuilde
 const ContactForm = dynamic(() => import("@/components/pages/ContactForm"), { loading });
 
 export const TITLES: Record<CounterName, string> = {
+  cities: "Cities",
+  city: "Places to see",
   packages: "Packages",
   weekend: "Weekend trips",
   vehicles: "Our vehicles",
@@ -25,8 +29,24 @@ export const TITLES: Record<CounterName, string> = {
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+interface CounterProps {
+  name: CounterName;
+  data: HallData;
+  /** Where the visitor is, or null on the street. */
+  city: CityCard | null;
+  /** The road whose sign was clicked. */
+  road: string;
+  /** Which of the city's places is shown. */
+  spot: number;
+  onSpot: (spot: number) => void;
+  onOpen: (name: CounterName) => void;
+  onVisit: (city: string) => void;
+  onClose: () => void;
+}
+
 /** One counter, over the street. It keeps the keyboard inside and closes with Esc. */
-export default function Counter({ name, data, onClose }: { name: CounterName; data: HallData; onClose: () => void }) {
+export default function Counter({ name, data, city, road, spot, onSpot, onOpen, onVisit, onClose }: CounterProps) {
+  const title = city && name === "city" ? city.name : city && name === "packages" ? `Packages for ${city.name}` : city && name === "plan" ? `Plan a trip to ${city.name}` : TITLES[name];
   const panel = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -64,18 +84,20 @@ export default function Counter({ name, data, onClose }: { name: CounterName; da
   }, [onClose]);
 
   return (
-    <section className="hall-counter" data-counter={name} ref={panel} role="dialog" aria-label={TITLES[name]} tabIndex={-1}>
+    <section className="hall-counter" data-counter={name} ref={panel} role="dialog" aria-label={title} tabIndex={-1}>
       <header>
-        <h2>{TITLES[name]}</h2>
-        <button type="button" className="hall-close" aria-label="Close and go back to the street" onClick={onClose}>
+        <h2>{title}</h2>
+        <button type="button" className="hall-close" aria-label="Close" onClick={onClose}>
           ✕
         </button>
       </header>
       <div className="hall-body dark" ref={body}>
-        {name === "packages" ? <Packages data={data} /> : null}
+        {name === "cities" ? <Cities key={road} data={data} road={road} here={city} onVisit={onVisit} /> : null}
+        {name === "city" && city ? <City data={data} city={city} spot={spot} onSpot={onSpot} onOpen={onOpen} /> : null}
+        {name === "packages" ? city ? <CityPackages data={data} city={city} onOpen={onOpen} /> : <Packages data={data} /> : null}
         {name === "weekend" ? <Weekend data={data} /> : null}
         {name === "vehicles" ? <Vehicles data={data} /> : null}
-        {name === "plan" ? <Plan data={data} /> : null}
+        {name === "plan" ? <Plan key={city?.key} data={data} city={city} spot={spot} /> : null}
         {name === "bookings" ? <Trips /> : null}
         {name === "help" ? <Help /> : null}
       </div>
@@ -87,6 +109,182 @@ export default function Counter({ name, data, onClose }: { name: CounterName; da
 function Photo({ src }: { src: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img className="hall-photo" src={src} alt="" loading="lazy" decoding="async" /> : <span className="hall-photo" aria-hidden="true" />;
+}
+
+function PackageRow({ p }: { p: TravelPackage }) {
+  return (
+    <li>
+      <Photo src={p.imageUrl} />
+      <div>
+        <h3>{p.name}</h3>
+        <p>
+          {p.region} · {p.duration}
+          {p.durationMaxDays && p.durationMaxDays > p.duration ? `–${p.durationMaxDays}` : ""} {p.duration === 1 && !p.durationMaxDays ? "day" : "days"} · up to {p.maxPersons} people
+        </p>
+        <p className="hall-price">
+          {p.isGuided ? "From " : ""}
+          {rupees(p.pricePerPerson)} <small>per vehicle</small>
+        </p>
+        <div className="hall-row">
+          {p.isBookable === false ? (
+            <span className="hall-note">Unavailable just now</span>
+          ) : (
+            <Link className="hall-go" href={`/packages/${p.id}${p.isGuided ? "#build-trip" : "#book-package"}`}>
+              {p.isGuided ? "Build this trip" : "Book"}
+            </Link>
+          )}
+          <Link className="hall-ghost" href={`/packages/${p.id}`}>
+            Details
+          </Link>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Every city: those with a view of their own can be walked into, the rest can be planned for. */
+function Cities({ data, road, here, onVisit }: { data: HallData; road: string; here: CityCard | null; onVisit: (city: string) => void }) {
+  const [text, setText] = useState("");
+  const [region, setRegion] = useState(() => data.roads.find((r) => r.id === road)?.name ?? "");
+  const [all, setAll] = useState(false);
+  const names = [...new Set([...data.roads.map((r) => r.name), ...data.cities.map((c) => c.regionName)])].filter((name) => data.cities.some((c) => c.regionName === name));
+  const search = text.trim();
+  // A search looks everywhere, whichever region is chosen.
+  const found = findCities(search || !region ? data.cities : data.cities.filter((c) => c.regionName === region), search);
+  const walkable = found.filter((c) => c.road);
+  const others = found.filter((c) => !c.road);
+  const shownOthers = search || region || all ? others : [];
+  return (
+    <>
+      <input className="hall-input" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search a city, state or place" aria-label="Search cities" />
+      <div className="hall-chips" role="group" aria-label="Region">
+        {["", ...names].map((name) => (
+          <button type="button" key={name || "all"} aria-pressed={!search && region === name} onClick={() => { setRegion(name); setText(""); }}>
+            {name || "All"}
+          </button>
+        ))}
+      </div>
+      {data.failed.cities ? <p className="hall-note" role="alert">Cities did not load. Reload the page to try again.</p> : null}
+      {walkable.length ? <h3 className="hall-sub">Walk into</h3> : null}
+      <ul className="hall-tiles">
+        {walkable.map((c) => (
+          <li key={c.key}>
+            <button type="button" disabled={c.key === here?.key} onClick={() => onVisit(c.key)}>
+              <Photo src={c.spots[0]?.image ?? ""} />
+              <strong>{c.name}</strong>
+              <small>{c.key === here?.key ? "You are here" : c.state === c.name ? c.regionName : c.state}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {shownOthers.length ? <h3 className="hall-sub">More cities to plan for</h3> : null}
+      <ul className="hall-lines">
+        {shownOthers.map((c) => (
+          <li key={c.key}>
+            <span>
+              <strong>{c.name}</strong>
+              <small>{c.spots.map((s) => s.name).join(", ")}</small>
+            </span>
+            {c.routed ? (
+              <Link className="hall-ghost" href={planLink(c)} aria-label={`Plan a trip to ${c.name}`}>
+                Plan a trip
+              </Link>
+            ) : (
+              <AskUs city={c.name} />
+            )}
+          </li>
+        ))}
+      </ul>
+      {!search && !region && !all && others.length ? (
+        <button type="button" className="hall-ghost" onClick={() => setAll(true)}>
+          Show {others.length} more cities
+        </button>
+      ) : null}
+      {!found.length && !data.failed.cities ? <p className="hall-note">{search ? "No city or place matches that. Our team can still plan it: ask under Help." : "Cities will be listed here."}</p> : null}
+    </>
+  );
+}
+/** A WhatsApp chat with the words filled in, or "" when the site has no number. */
+function useWhatsapp(text: string) {
+  const digits = useSiteContact().phone.replace(/\D/g, "");
+  const number = digits.length === 10 ? `91${digits}` : digits;
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : "";
+}
+function AskUs({ city }: { city: string }) {
+  const chat = useWhatsapp(`Hi Jagdamba Travellers, I'd like to plan a trip to ${city}.`);
+  return chat ? (
+    <a className="hall-ghost" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`Ask us about ${city} on WhatsApp`}>
+      Ask us
+    </a>
+  ) : null;
+}
+const planLink = (city: CityCard) => `/booking?mode=custom&region=${encodeURIComponent(city.regionId)}&spot=${encodeURIComponent(city.spots[0]?.id ?? "")}`;
+
+function City({ data, city, spot, onSpot, onOpen }: { data: HallData; city: CityCard; spot: number; onSpot: (spot: number) => void; onOpen: (name: CounterName) => void }) {
+  const shown = city.spots[spot] ?? city.spots[0];
+  const { here, nearby } = packagesFor(city, data.packages);
+  if (!shown) return <p className="hall-note">Places to see will be listed here.</p>;
+  return (
+    <>
+      <figure className="hall-figure">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {shown.image ? <img src={shown.image} alt={`${shown.name}, ${city.name}`} /> : null}
+        <figcaption>
+          <strong>{shown.name}</strong>
+          {shown.credit ? <Link href={shown.credit}>Photo credit</Link> : null}
+        </figcaption>
+      </figure>
+      {shown.description ? <p className="hall-note">{shown.description}</p> : null}
+      <ul className="hall-tiles">
+        {city.spots.map((s, i) => (
+          <li key={s.id}>
+            <button type="button" aria-pressed={s.id === shown.id} onClick={() => onSpot(i)}>
+              <Photo src={s.image} />
+              <strong>{s.name}</strong>
+              <small>{s.tag || "Place to see"}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="hall-row">
+        <button type="button" className="hall-go" onClick={() => onOpen("plan")}>
+          Plan a trip here
+        </button>
+        <button type="button" className="hall-ghost" onClick={() => onOpen("packages")}>
+          {here.length ? `Packages that come here (${here.length})` : `Packages in the ${city.regionName} (${nearby.length})`}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function CityPackages({ data, city, onOpen }: { data: HallData; city: CityCard; onOpen: (name: CounterName) => void }) {
+  const { here, nearby } = packagesFor(city, data.packages);
+  return (
+    <>
+      {data.failed.packages ? <p className="hall-note" role="alert">Packages did not load. Reload the page to try again.</p> : null}
+      {!here.length && !data.failed.packages ? <p className="hall-note">No ready-made package stops in {city.name} yet. You can plan your own trip here.</p> : null}
+      <ul className="hall-list">
+        {here.map((p) => (
+          <PackageRow key={p.id} p={p} />
+        ))}
+      </ul>
+      {nearby.length ? <h3 className="hall-sub">More in the {city.regionName}</h3> : null}
+      <ul className="hall-list">
+        {nearby.map((p) => (
+          <PackageRow key={p.id} p={p} />
+        ))}
+      </ul>
+      <div className="hall-row">
+        <button type="button" className="hall-go" onClick={() => onOpen("plan")}>
+          Plan a trip here
+        </button>
+        <Link className="hall-ghost" href="/packages">
+          All packages
+        </Link>
+      </div>
+    </>
+  );
 }
 
 function Packages({ data }: { data: HallData }) {
@@ -101,32 +299,7 @@ function Packages({ data }: { data: HallData }) {
       {data.failed.packages ? <p className="hall-note" role="alert">Packages did not load. Reload the page to try again.</p> : null}
       <ul className="hall-list">
         {shown.map((p) => (
-          <li key={p.id}>
-            <Photo src={p.imageUrl} />
-            <div>
-              <h3>{p.name}</h3>
-              <p>
-                {p.region} · {p.duration}
-                {p.durationMaxDays && p.durationMaxDays > p.duration ? `–${p.durationMaxDays}` : ""} {p.duration === 1 && !p.durationMaxDays ? "day" : "days"} · up to {p.maxPersons} people
-              </p>
-              <p className="hall-price">
-                {p.isGuided ? "From " : ""}
-                {rupees(p.pricePerPerson)} <small>per vehicle</small>
-              </p>
-              <div className="hall-row">
-                {p.isBookable === false ? (
-                  <span className="hall-note">Unavailable just now</span>
-                ) : (
-                  <Link className="hall-go" href={`/packages/${p.id}${p.isGuided ? "#build-trip" : "#book-package"}`}>
-                    {p.isGuided ? "Build this trip" : "Book"}
-                  </Link>
-                )}
-                <Link className="hall-ghost" href={`/packages/${p.id}`}>
-                  Details
-                </Link>
-              </div>
-            </div>
-          </li>
+          <PackageRow key={p.id} p={p} />
         ))}
       </ul>
       {!shown.length && !data.failed.packages ? <p className="hall-note">{search ? "No package matches that yet." : "New packages are being planned."}</p> : null}
@@ -215,11 +388,17 @@ function Vehicles({ data }: { data: HallData }) {
   );
 }
 
-function Plan({ data }: { data: HallData }) {
+function Plan({ data, city, spot }: { data: HallData; city: CityCard | null; spot: number }) {
   return (
     <div className="hall-plan">
+      {city && !city.routed ? (
+        <div className="hall-ask">
+          <p className="hall-note">None of our suggested routes stops in {city.name} yet. We can plan it with you, or start from another route below.</p>
+          <AskUs city={city.name} />
+        </div>
+      ) : null}
       <Suspense fallback={loading()}>
-        <PackageBuilder compact showTransfer initialMode="custom" packages={data.packages} regions={data.regions} vehicleRates={data.vehicleRates} />
+        <PackageBuilder compact showTransfer initialMode="custom" initialRegionId={city?.regionId} initialSpotId={city?.routed ? (city.spots[spot] ?? city.spots[0])?.id : undefined} packages={data.packages} regions={data.regions} vehicleRates={data.vehicleRates} />
       </Suspense>
     </div>
   );
@@ -316,8 +495,7 @@ function Trips() {
 
 function Help() {
   const contact = useSiteContact();
-  const digits = contact.phone.replace(/\D/g, "");
-  const whatsapp = digits.length === 10 ? `91${digits}` : digits;
+  const whatsapp = useWhatsapp("Hi Jagdamba Travellers, I'd like help planning a trip.");
   return (
     <>
       <div className="hall-row">
@@ -325,7 +503,7 @@ function Help() {
           Call {contact.phone}
         </a>
         {whatsapp ? (
-          <a className="hall-ghost" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hi Jagdamba Travellers, I'd like help planning a trip.")}`} target="_blank" rel="noopener noreferrer">
+          <a className="hall-ghost" href={whatsapp} target="_blank" rel="noopener noreferrer">
             WhatsApp
           </a>
         ) : null}

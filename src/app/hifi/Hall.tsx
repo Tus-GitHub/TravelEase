@@ -6,10 +6,10 @@ import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useReducer,
 import ViewSwitch from "@/components/layout/ViewSwitch";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteContact } from "@/context/SiteContactContext";
-import { labAddress, LAB_HOME, readArrival } from "@/lib/hifi/plan.mjs";
+import { labAddress, LAB_HOME, neighbours, readArrival } from "@/lib/hifi/plan.mjs";
 import { ARRIVAL_BLUR } from "./arrival-blur";
 import Counter, { TITLES } from "./Counters";
-import type { CounterName, HallData } from "./types";
+import type { CounterName, HallData, RoadCard } from "./types";
 
 interface State {
   status: "loading" | "ready" | "flat";
@@ -18,6 +18,16 @@ interface State {
   /** Has the visitor set off yet. */
   moved: boolean;
   leaving: "" | "lab" | "normal";
+  /** On the way from one place to another. */
+  travelling: boolean;
+  /** The key of the city the visitor is in, or "" on the street. */
+  city: string;
+}
+/** Something in the view was clicked. */
+interface Picked {
+  picked?: CounterName;
+  pickedRoad?: string;
+  pickedSpot?: number;
 }
 /** What the page can ask of the view (lib/hifi/hall.mjs). */
 interface World {
@@ -25,14 +35,15 @@ interface World {
   begin(): void;
   open(counter: CounterName): void;
   close(): void;
+  visit(city: string): void;
   leave(where: { to: string }): void;
   comeBack(): void;
   setSound(on: boolean): void;
   dispose(): void;
 }
 
-const first: State = { status: "loading", touch: false, sound: true, moved: false, leaving: "" };
-const PLACES = Object.keys(TITLES) as CounterName[];
+const first: State = { status: "loading", touch: false, sound: true, moved: false, leaving: "", travelling: false, city: "" };
+const PLACES: CounterName[] = ["cities", "packages", "weekend", "vehicles", "plan", "bookings", "help"];
 
 const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -44,6 +55,9 @@ export default function Hall({ data }: { data: HallData }) {
   const [state, tell] = useReducer((before: State, change: Partial<State>) => ({ ...before, ...change }), first);
   const [counter, setCounter] = useState<CounterName | null>(null);
   const [picture, setPicture] = useState(false);
+  /** The road or the place of a city a counter was opened for. */
+  const [road, setRoad] = useState("");
+  const [spot, setSpot] = useState(0);
   const [notice, setNotice] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
@@ -51,6 +65,7 @@ export default function Hall({ data }: { data: HallData }) {
   const lab = useRef<string>(LAB_HOME);
   const came = useRef<ReturnType<typeof readArrival> | null>(null);
   const news = useRef(data.news);
+  const roads = useRef(data.roads);
 
   useEffect(() => {
     let gone = false;
@@ -88,9 +103,14 @@ export default function Hall({ data }: { data: HallData }) {
           arrival,
           still,
           news: news.current,
-          tell: ({ picked, ...change }: Partial<State> & { picked?: CounterName }) => {
+          roads: roads.current,
+          tell: ({ picked, pickedRoad, pickedSpot, ...change }: Partial<State> & Picked) => {
             if (gone) return;
-            if (picked) setCounter(picked);
+            if (picked) {
+              setRoad(pickedRoad ?? "");
+              setSpot(pickedSpot ?? 0);
+              setCounter(picked);
+            }
             tell(change);
           },
           go,
@@ -126,7 +146,9 @@ export default function Hall({ data }: { data: HallData }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const { status, touch, moved, leaving } = state;
+  const { status, touch, moved, leaving, travelling } = state;
+  const city = data.cities.find((item) => item.key === state.city) ?? null;
+  const way = city ? (neighbours(data.roads, city.key) as { road: RoadCard; at: number; before: RoadCard["cities"][number] | null; after: RoadCard["cities"][number] | null } | null) : null;
 
   // The counters work with or without the 3D view; when it is there, the camera follows them.
   useEffect(() => {
@@ -136,7 +158,25 @@ export default function Hall({ data }: { data: HallData }) {
   }, [counter, status]);
 
   const close = useCallback(() => setCounter(null), []);
+  function open(name: CounterName) {
+    setRoad("");
+    setSpot(0);
+    setCounter(counter === name ? null : name);
+  }
+  /** To a city, or to the crossroads with "". Without the 3D view its panel opens instead. */
+  function visit(key: string) {
+    if (status === "ready") {
+      setCounter(null);
+      hall.current?.visit(key);
+    } else {
+      tell({ city: key });
+      setSpot(0);
+      setCounter(key ? "city" : "cities");
+    }
+  }
   const live = status === "ready" && !leaving && !picture;
+  // Without the 3D view the words stay up, or there would be nothing but a blank page behind the buttons.
+  const welcome = !counter && !leaving && (status === "flat" || (status === "ready" && !moved && !city));
 
   function toNormal(e: ReactMouseEvent<HTMLAnchorElement>) {
     if (!plainClick(e) || status !== "ready") return;
@@ -157,12 +197,14 @@ export default function Hall({ data }: { data: HallData }) {
       data-touch={touch || undefined}
       data-open={counter || undefined}
       data-leaving={leaving || undefined}
+      data-travelling={travelling || undefined}
+      data-city={city ? "" : undefined}
       data-picture={picture || undefined}
     >
       <canvas
         ref={canvas}
         tabIndex={-1}
-        aria-label="A Jaipur street at first light, with shops for packages, weekend trips, our vehicles and planning a trip. The buttons below open each of them."
+        aria-label="A Jaipur street at first light, with shops for packages, weekend trips, our vehicles and planning a trip, and a crossroads with a road to each region of India. The buttons below open each of them."
       />
       {/* The picture TS Labs flies into on the way here. The walk starts from exactly this spot. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,7 +221,7 @@ export default function Hall({ data }: { data: HallData }) {
           <a className="hall-chip call" href={`tel:${contact.phone.replace(/\s/g, "")}`}>
             Call us
           </a>
-          <button type="button" className="hall-chip" onClick={() => setCounter("bookings")}>
+          <button type="button" className="hall-chip" onClick={() => open("bookings")}>
             {user ? user.name.split(" ")[0] : "Sign in"}
           </button>
           <button type="button" className="hall-chip sound" disabled={!live} aria-pressed={state.sound} onClick={() => hall.current?.setSound(!state.sound)}>
@@ -189,7 +231,7 @@ export default function Hall({ data }: { data: HallData }) {
         </div>
       </header>
 
-      <section className={"hall-welcome" + (status !== "loading" && !moved && !counter && !leaving ? " on" : "")} inert={moved || Boolean(counter)}>
+      <section className={"hall-welcome" + (welcome ? " on" : "")} inert={!welcome}>
         <h2>
           Less planning. <em>More memories.</em>
         </h2>
@@ -197,11 +239,11 @@ export default function Hall({ data }: { data: HallData }) {
           {status === "flat"
             ? "The 3D street could not be drawn on this device. Everything still opens from the buttons below."
             : touch
-              ? "Tap a shop, or use the buttons below. The circle walks and dragging looks around."
-              : "Click a shop, or use the buttons below. Scroll or press ↑ to walk, drag to look around."}
+              ? "Tap a shop, or use the buttons below. Cities takes you straight to one. The circle walks and dragging looks around."
+              : "Click a shop, or use the buttons below. Scroll or press ↑ to walk down to the crossroads, drag to look around."}
         </p>
-        <button type="button" className="hall-go big" onClick={() => setCounter("plan")}>
-          Plan my trip
+        <button type="button" className="hall-go big" onClick={() => open("cities")}>
+          See the cities
         </button>
       </section>
 
@@ -209,13 +251,50 @@ export default function Hall({ data }: { data: HallData }) {
         {notice || (status === "loading" ? "Waking the street…" : "")}
       </p>
 
-      <nav className="hall-ways" aria-label="Places">
-        {PLACES.map((place) => (
-          <button type="button" key={place} aria-pressed={counter === place} onClick={() => setCounter(counter === place ? null : place)}>
-            {TITLES[place]}
+      <div className={"hall-here" + (city && status !== "loading" && !counter && !leaving && !travelling ? " on" : "")} role="status">
+        {city && way && !travelling ? (
+          <>
+            <strong>{city.name}</strong>
+            <span>
+              {city.state === city.name ? "" : `${city.state} · `}
+              {way.road.name} road, city {way.at + 1} of {way.road.cities.length}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      {city ? (
+        <nav className="hall-ways in-city" aria-label={city.name}>
+          <button type="button" aria-pressed={counter === "city"} onClick={() => open("city")}>
+            Places to see
           </button>
-        ))}
-      </nav>
+          <button type="button" aria-pressed={counter === "packages"} onClick={() => open("packages")}>
+            Packages
+          </button>
+          <button type="button" className="main" aria-pressed={counter === "plan"} onClick={() => open("plan")}>
+            Plan a trip here
+          </button>
+          {way?.after ? (
+            <button type="button" onClick={() => visit(way.after?.key ?? "")}>
+              Next: {way.after.name}
+            </button>
+          ) : null}
+          <button type="button" aria-pressed={counter === "cities"} onClick={() => open("cities")}>
+            All cities
+          </button>
+          <button type="button" onClick={() => visit("")}>
+            {status === "ready" ? "Crossroads" : "Back"}
+          </button>
+        </nav>
+      ) : (
+        <nav className="hall-ways" aria-label="Places">
+          {PLACES.map((place) => (
+            <button type="button" key={place} aria-pressed={counter === place} onClick={() => open(place)}>
+              {TITLES[place]}
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className="hall-pad" ref={pad} aria-hidden="true">
         <svg className="hall-ring" viewBox="0 0 128 128">
@@ -227,7 +306,7 @@ export default function Hall({ data }: { data: HallData }) {
         </svg>
       </div>
 
-      {counter && !leaving ? <Counter name={counter} data={data} onClose={close} /> : null}
+      {counter && !leaving && !travelling ? <Counter name={counter} data={data} city={city} road={road} spot={spot} onSpot={setSpot} onOpen={open} onVisit={visit} onClose={close} /> : null}
 
       <noscript>
         <div className="hall-flat">

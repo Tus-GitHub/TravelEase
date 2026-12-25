@@ -231,7 +231,49 @@ body:has(.hall) {
   pointer-events: none;
 }
 
-/* ---- The six places ---- */
+/* ---- Between places, and the name of the city ---- */
+.hall::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #ffdcae;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.hall[data-travelling]::before {
+  opacity: 1;
+}
+.hall-here {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 6px);
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  text-shadow: 0 2px 14px rgb(10 16 34 / 0.75);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.hall-here.on {
+  opacity: 1;
+}
+.hall-here strong {
+  font-family: var(--font-poppins), var(--font-inter), sans-serif;
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.hall-here span {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+/* ---- The places ---- */
 .hall-ways {
   position: absolute;
   bottom: var(--low);
@@ -259,6 +301,14 @@ body:has(.hall) {
 .hall-ways button[aria-pressed="true"] {
   color: var(--navy);
   background: var(--amber);
+}
+
+.hall:not([data-open]) .hall-ways .main {
+  color: var(--navy);
+  background: var(--amber);
+}
+.hall:not([data-open]) .hall-ways .main:hover {
+  background: #fbbf24;
 }
 
 /* ---- A counter ---- */
@@ -380,6 +430,122 @@ body:has(.hall) {
   font-weight: 500;
   color: var(--dim);
 }
+.hall-sub {
+  margin: 4px 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.hall-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.hall-chips button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hall-chips button[aria-pressed="true"] {
+  color: var(--navy);
+  background: var(--amber);
+}
+.hall-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.hall-tiles button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+  background: rgb(255 247 234 / 0.04);
+}
+.hall-tiles button:hover:not(:disabled) {
+  background: rgb(255 247 234 / 0.12);
+}
+.hall-tiles button:disabled {
+  cursor: default;
+}
+.hall-tiles button[aria-pressed="true"] {
+  border-color: var(--amber);
+}
+.hall-tiles .hall-photo {
+  height: 84px;
+  min-height: 84px;
+}
+.hall-tiles strong {
+  margin: 8px 4px 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.hall-tiles small {
+  margin: 2px 4px 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+.hall-lines {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.hall-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.hall-lines strong,
+.hall-lines small {
+  display: block;
+  font-size: 14px;
+}
+.hall-lines small {
+  font-size: 12px;
+  color: var(--dim);
+}
+.hall-lines .hall-ghost {
+  min-height: 36px;
+  flex: none;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.hall-figure {
+  margin: 0 0 12px;
+}
+.hall-figure img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.hall-figure figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.hall-figure a {
+  flex: none;
+  font-size: 12px;
+  color: var(--dim);
+  text-decoration: underline;
+}
 .hall-row {
   display: flex;
   flex-wrap: wrap;
@@ -424,6 +590,9 @@ body:has(.hall) {
 .hall-links a {
   padding: 6px 0;
   text-decoration: underline;
+}
+.hall-ask {
+  margin-bottom: 16px;
 }
 /* The contact form sits in one column: the counter is narrow even on a wide screen. */
 .hall-contact .grid {
@@ -497,7 +666,7 @@ body:has(.hall) {
   fill: rgb(245 158 11 / 0.82);
 }
 
-/* Narrow screens: the places become a grid of six, the counter a sheet from below. */
+/* Narrow screens: the places become a grid of two rows, the counter a sheet from below. */
 @media (max-width: 760px) {
   .hall-chip {
     min-height: 32px;
@@ -515,9 +684,27 @@ body:has(.hall) {
     right: 10px;
     left: 10px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     border-radius: 20px;
     transform: none;
+  }
+  .hall-ways.in-city {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Seven places: three above, four below. */
+  .hall-ways:not(.in-city) button {
+    grid-column: span 3;
+  }
+  .hall-ways:not(.in-city) button:nth-child(-n + 3) {
+    grid-column: span 4;
+  }
+  .hall-ways:not(.in-city) button:first-child {
+    color: var(--navy);
+    background: var(--amber);
+  }
+  .hall-here {
+    top: calc(max(14px, env(safe-area-inset-top)) + 96px);
+    width: calc(100% - 24px);
   }
   .hall-ways button {
     padding: 0 4px;
@@ -565,6 +752,8 @@ body:has(.hall) {
   }
   .hall-welcome,
   .hall-poster,
+  .hall-here,
+  .hall::before,
   .hall::after {
     transition: none;
   }

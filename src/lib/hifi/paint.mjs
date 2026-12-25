@@ -14,16 +14,15 @@ export function canvasTexture(width, height, draw) {
 }
 
 /** Text that never runs past `max`: it is set smaller first, then cut with an ellipsis. */
-function fitted(context, text, x, y, max, size, font) {
+function fitted(context, text, x, y, max, size, font, least = 0.7) {
   let px = size;
   context.font = font(px);
-  while (px > size * 0.7 && context.measureText(text).width > max) context.font = font((px -= 2));
+  while (px > size * least && context.measureText(text).width > max) context.font = font((px -= 2));
   let shown = text;
   while (shown.length > 1 && context.measureText(shown === text ? shown : `${shown}…`).width > max) shown = shown.slice(0, -1);
   context.fillText(shown === text ? shown : `${shown.trimEnd()}…`, x, y);
 }
 
-/** A shopfront: the name of the place over its photograph, with one line of news underneath. */
 /** A painted scene for a shop with no photograph: hills and a fort, or one of our travellers on the road. */
 function drawing(c, x, y, w, h, coach) {
   c.save();
@@ -106,6 +105,7 @@ function drawing(c, x, y, w, h, coach) {
   c.restore();
 }
 
+/** A shopfront: the name of the place over its photograph, with one line of news underneath. */
 export function signPicture({ id, title, line, tint }, fonts, photo) {
   return canvasTexture(700, 680, (c, w, h) => {
     c.fillStyle = "#fff6e6";
@@ -115,7 +115,17 @@ export function signPicture({ id, title, line, tint }, fonts, photo) {
     c.fillStyle = "#fff6e6";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    fitted(c, title, w / 2, 78, w - 60, 78, (s) => `700 ${s}px ${fonts.display}`);
+    const letters = (s) => `700 ${s}px ${fonts.display}`;
+    c.font = letters(50);
+    if (c.measureText(title).width > w - 60 && title.includes(" ")) {
+      // A long name goes on two lines, split where they come out most even.
+      const words = title.split(" ");
+      const widest = (n) => Math.max(...[words.slice(0, n), words.slice(n)].map((part) => c.measureText(part.join(" ")).width));
+      let cut = 1;
+      for (let n = 2; n < words.length; n++) if (widest(n) < widest(cut)) cut = n;
+      fitted(c, words.slice(0, cut).join(" "), w / 2, 48, w - 60, 54, letters);
+      fitted(c, words.slice(cut).join(" "), w / 2, 108, w - 60, 54, letters);
+    } else fitted(c, title, w / 2, 78, w - 60, 78, letters, 0.6);
 
     const top = 174;
     const height = 390;
@@ -127,6 +137,22 @@ export function signPicture({ id, title, line, tint }, fonts, photo) {
     } else drawing(c, 24, top, w - 48, height, id === "vehicles");
     c.fillStyle = "#3b1d0c";
     fitted(c, line, w / 2, h - 58, w - 56, 46, (s) => `600 ${s}px ${fonts.sans}`);
+  });
+}
+
+/** The sign over a road at the crossroads: a region, and what lies along it. */
+export function roadSignPicture({ title, line, tint }, fonts) {
+  return canvasTexture(760, 350, (c, w, h) => {
+    c.fillStyle = tint;
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = "#fff6e6";
+    c.lineWidth = 8;
+    c.strokeRect(16, 16, w - 32, h - 32);
+    c.fillStyle = "#fff6e6";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    fitted(c, title, w / 2, 132, w - 90, 128, (s) => `700 ${s}px ${fonts.display}`);
+    fitted(c, line, w / 2, 258, w - 80, 58, (s) => `600 ${s}px ${fonts.sans}`);
   });
 }
 

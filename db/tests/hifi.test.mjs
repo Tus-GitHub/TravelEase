@@ -3,13 +3,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ARRIVAL, gateCrossed, GATE_Z, HALF_STREET, keepIn, labAddress, LAB_HOME, PLACES, readArrival, ROAD_END, viewOf, walkingFov } from "../../src/lib/hifi/plan.mjs";
+import { hasView } from "../../src/lib/hifi/cities.mjs";
+import { findCities, packagesFor } from "../../src/lib/hifi/guide.mjs";
+import {
+  ARRIVAL, CHOWK, CITY, CITY_PLACES, cityLeft, CROSSROADS, gateCrossed, GATE_Z, HALF_STREET, keepIn, keepInCity, labAddress, LAB_HOME, neighbours,
+  onRoad, PLACES, readArrival, ROADS, roadSign, roadTaken, viewOf, walkingFov,
+} from "../../src/lib/hifi/plan.mjs";
 
 test("the visitor stays on the street and the road", () => {
-  for (const [x, z] of [[40, 40], [-40, -400], [0, 0]]) {
+  for (const [x, z] of [[40, 40], [-40, -30], [0, 0]]) {
     const at = keepIn(x, z);
     assert.ok(Math.abs(at.x) <= HALF_STREET);
-    assert.ok(at.z >= ROAD_END);
+    assert.ok(at.z <= GATE_Z + 1.2);
   }
   assert.deepEqual(keepIn(ARRIVAL.x, ARRIVAL.z), { x: ARRIVAL.x, z: ARRIVAL.z });
 });
@@ -22,6 +27,84 @@ test("every counter has a sign, seen from the street side", () => {
     assert.ok([at.x, at.y, at.z, target.x, target.y, target.z].every(Number.isFinite));
     assert.ok(at.z > place.z, `${id}: the camera stands in front of the sign`);
   }
+});
+
+test("nobody walks through the flower bed or off the crossroads", () => {
+  for (let i = 0; i < 400; i++) {
+    const x = ((i * 37) % 61) - 30;
+    const z = CHOWK.z + ((i * 53) % 61) - 40;
+    const at = keepIn(x, z);
+    const far = Math.hypot(at.x - CHOWK.x, at.z - CHOWK.z);
+    assert.ok(far >= CHOWK.island - 1e-6, `${x},${z}: in the flower bed`);
+    assert.ok(far <= 16 || at.z > CHOWK.z, `${x},${z}: beyond the roads`);
+    const again = keepIn(at.x, at.z);
+    assert.ok(Math.hypot(again.x - at.x, again.z - at.z) < 1e-6, `${x},${z}: does not settle`);
+  }
+  assert.deepEqual(keepIn(CROSSROADS.spot.x, CROSSROADS.spot.z), CROSSROADS.spot);
+});
+
+test("each road can be walked, and leads to its own region", () => {
+  for (const road of ROADS) {
+    const at = onRoad(road, 14.5);
+    const kept = keepIn(at.x, at.z);
+    assert.ok(Math.hypot(kept.x - at.x, kept.z - at.z) < 1e-6, `${road.id}: the road is open`);
+    assert.equal(roadTaken(at)?.id, road.id);
+    const sign = roadSign(road);
+    assert.ok(Math.sin(sign.turn) * (CHOWK.x - sign.x) + Math.cos(sign.turn) * (CHOWK.z - sign.z) > 0, `${road.id}: the sign faces the crossroads`);
+  }
+  assert.equal(roadTaken(CROSSROADS.spot), null);
+  assert.equal(roadTaken({ x: 0, z: 0 }), null);
+});
+
+test("every city on a road has a view of its own", () => {
+  const names = ROADS.flatMap((road) => road.cities);
+  assert.equal(new Set(names).size, names.length);
+  for (const name of names) assert.ok(hasView(name), name);
+  assert.equal(hasView("Atlantis"), false);
+});
+
+test("a city ends at both ends of its road and its boards can be read", () => {
+  assert.equal(cityLeft({ z: CITY.start }), "");
+  assert.equal(cityLeft(keepInCity(0, -99)), "on");
+  assert.equal(cityLeft(keepInCity(0, 99)), "back");
+  for (const id of ["spot0", "spot1", "spot2", "packages"]) {
+    const { at } = viewOf(CITY_PLACES[id], Math.tan(0.54), 1.6);
+    assert.ok(at.z > CITY_PLACES[id].z, id);
+  }
+});
+
+test("cities follow each other along a road", () => {
+  const roads = [{ id: "a", cities: [{ key: "1" }, { key: "2" }] }, { id: "b", cities: [] }];
+  assert.equal(neighbours(roads, "1").before, null);
+  assert.equal(neighbours(roads, "1").after.key, "2");
+  assert.equal(neighbours(roads, "2").after, null);
+  assert.equal(neighbours(roads, "3"), null);
+});
+
+test("packages are matched to a city by stop, name or highlight", () => {
+  const city = { name: "Kochi", regionId: "4", regionName: "South", spots: [{ id: "7" }] };
+  const packages = [
+    { name: "By stop", region: "South", regionId: 4, destinationIds: [7] },
+    { name: "Backwaters", region: "South", regionId: 4, highlights: ["Kochi Fort walk"] },
+    { name: "Temples", region: "South", regionId: 4 },
+    { name: "Hills", region: "North", regionId: 1, highlights: ["Kochipur"] },
+  ];
+  const { here, nearby } = packagesFor(city, packages);
+  assert.deepEqual(here.map((p) => p.name), ["By stop", "Backwaters"]);
+  assert.deepEqual(nearby.map((p) => p.name), ["Temples"]);
+});
+
+test("the search finds a city by its name, state or a place in it", () => {
+  const cities = [
+    { name: "Jaipur", state: "Rajasthan", regionName: "North", spots: [{ name: "Hawa Mahal" }] },
+    { name: "Agra", state: "Uttar Pradesh", regionName: "North", spots: [{ name: "Taj Mahal" }, { name: "Agra Fort" }] },
+  ];
+  const names = (text) => findCities(cities, text).map((city) => city.name);
+  assert.deepEqual(names("  "), ["Jaipur", "Agra"]);
+  assert.deepEqual(names("taj"), ["Agra"]);
+  assert.deepEqual(names("RAJ"), ["Jaipur"]);
+  assert.deepEqual(names("mahal"), ["Jaipur", "Agra"]);
+  assert.deepEqual(names("goa"), []);
 });
 
 test("walking back through the arch leaves for TS Labs", () => {
