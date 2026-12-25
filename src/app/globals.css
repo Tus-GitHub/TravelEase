@@ -39,6 +39,26 @@
     color-scheme: dark;
   }
 
+  /* A page in the window of the Hi-Fi street: its dusk blue and warm white. */
+  .dark[data-hall] {
+    --c-canvas: 15 24 44;
+    --c-surface: 25 36 62;
+    --c-surface-muted: 19 29 52;
+    --c-surface-hover: 36 50 82;
+    --c-fg: 255 247 234;
+    --c-muted: 205 204 210;
+    --c-faint: 150 156 176;
+    --c-line: 60 72 102;
+    --c-line-subtle: 42 54 84;
+  }
+
+  /* Boxes of no size of their own, so the header still sticks to the page. */
+  .site-chrome { display: contents; }
+  [data-hall] .site-chrome,
+  [data-hall] [data-auth-el="nav"] { display: none; }
+  /* The room the pages leave at the top for that header. */
+  [data-hall] .site-page-content { margin-top: -2.5rem; }
+
   ::selection {
     background-color: rgb(var(--c-tech) / 0.28);
     color: rgb(var(--c-fg));

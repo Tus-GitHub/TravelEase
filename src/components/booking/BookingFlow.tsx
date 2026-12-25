@@ -4,6 +4,7 @@ import Select from "@/components/controls/Select";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { goTo } from "@/lib/hifi/stay.mjs";
 import Link from "next/link";
 import Card from "@/components/common/Card";
 import Button from "@/components/common/Button";
@@ -316,7 +317,7 @@ export default function BookingFlow({
     if (bookingType === "outstation" && !duration) { setError("Choose a return date and time after pickup."); return; }
 
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(currentUrlWithState())}`);
+      goTo(router, `/login?redirect=${encodeURIComponent(currentUrlWithState())}`);
       return;
     }
     if (!isValidPhone(contactPhone)) { setError("Enter a contact number so we can coordinate your trip."); return; }
@@ -365,7 +366,7 @@ export default function BookingFlow({
         setError(data.error ?? "Couldn't create the booking.");
         return;
       }
-      router.push(`/booking/${data.booking.id}/confirm`);
+      goTo(router, `/booking/${data.booking.id}/confirm`);
     } catch {
       setSubmitting(false);
       setError("Couldn't reach the server. Try again.");

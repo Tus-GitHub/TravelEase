@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider, themeInitScript } from "@/context/ThemeContext";
 import { SiteContactProvider } from "@/context/SiteContactContext";
 import { site } from "@/data/site";
+import HallWindow from "@/components/layout/HallWindow";
 import { AppInstallProvider } from "@/components/app/AppInstallProvider";
 
 const inter = Inter({
@@ -64,6 +65,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <HallWindow />
         <ThemeProvider>
           <AuthProvider>
             <SiteContactProvider><AppInstallProvider>{children}</AppInstallProvider></SiteContactProvider>

@@ -5,13 +5,15 @@ import {
   CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, ShaderMaterial, TorusGeometry, Vector3,
 } from "three";
 import { createKit, dice } from "./kit.mjs";
-import { LANDMARKS, palm, pine } from "./landmarks.mjs";
+import { LANDMARKS } from "./landmarks.mjs";
 import { plate, roadPicture } from "./paint.mjs";
 import { CITY, CITY_PLACES } from "./plan.mjs";
+import { palm, pine } from "./shapes.mjs";
 
 /**
  * What surrounds each city: the hour (air.mjs), the colour of the ground and the paving, the trees,
- * hills as [z, colour, height, spread], where water lies, and the way people build there.
+ * hills as [z, colour, height, spread], where water lies ("around" puts the landmark in a lake),
+ * `open` where no house stands before it, and the way people build there.
  */
 const SURROUNDINGS = {
   Mumbai: { hour: "sea", ground: 0xc9b08c, paving: 0xb9a183, trees: "palm", water: "ahead", homes: [0xf0d9b0, 0xd9c3a0, 0xc9d3d6], tall: 11 },
@@ -26,6 +28,58 @@ const SURROUNDINGS = {
   Puri: { hour: "sea", ground: 0xecd49b, paving: 0xdcbd84, trees: "palm", water: "right", homes: [0xf2d9a8, 0xe58f5a, 0x86b9c9], tall: 4.6 },
   Shillong: { hour: "mist", ground: 0x57894a, paving: 0x9a9c86, trees: "pine", water: "", hills: [[-170, 0x8aa3a0, 30, 30], [-115, 0x4a7a4c, 15, 18]], homes: [], tall: 0 },
   Gangtok: { hour: "day", ground: 0x64934f, paving: 0xb3aa98, trees: "pine", water: "", hills: [[-190, 0x8fa4c2, 48, 34], [-125, 0x4d8250, 18, 19]], homes: [0xf4efe2, 0x3f8f7a, 0xd9604c, 0xe8b64c], tall: 5.5 },
+  // North
+  Delhi: { hour: "dawn", ground: 0x7fa353, paving: 0xd3946c, trees: "round", water: "", homes: [], tall: 0 },
+  Varanasi: { hour: "dawn", ground: 0xcdb487, paving: 0xc9a274, trees: "", water: "right", open: true, homes: [0xe0a868, 0xd98468, 0xf0d9a8], tall: 6 },
+  Udaipur: { hour: "gold", ground: 0xc9b483, paving: 0xe0c79c, trees: "", water: "around", hills: [[-190, 0x9a8a78, 20, 30]], homes: [0xfaf0da, 0xf3dcb4, 0xfdf8ec], tall: 5.4 },
+  Manali: { hour: "mist", ground: 0x5d8f4a, paving: 0xa39a88, trees: "pine", water: "", hills: [[-190, 0x8698b2, 46, 34], [-125, 0x4a7a4c, 18, 20]], homes: [0xa9774a, 0xf0e4cc, 0x8a5c3a], tall: 4 },
+  Shimla: { hour: "day", ground: 0x5f934c, paving: 0xb5aa98, trees: "pine", water: "", hills: [[-190, 0x92a6c0, 42, 34], [-130, 0x4f8250, 18, 20]], homes: [0xf3e6c8, 0xc9705a, 0x7fa8a0], tall: 4.6 },
+  Leh: { hour: "day", ground: 0xc7b08c, paving: 0xb9a688, trees: "", water: "", hills: [[-190, 0x9c8874, 44, 34], [-125, 0xab947a, 15, 22]], homes: [0xfaf3e4, 0xe9dcc4], tall: 4.4 },
+  Dehradun: { hour: "day", ground: 0x6aa04c, paving: 0xc49a7c, trees: "round", water: "", hills: [[-170, 0x7f9a92, 26, 28]], homes: [], tall: 0 },
+  Mussoorie: { hour: "mist", ground: 0x5a904a, paving: 0xa9a08e, trees: "pine", water: "", hills: [[-190, 0x8ea2ba, 44, 34], [-130, 0x4d8050, 18, 20]], homes: [0xf6efe0, 0xe3b27a, 0x7fa8a0], tall: 4.4 },
+  Chakrata: { hour: "mist", ground: 0x4f8446, paving: 0x969280, trees: "pine", water: "", hills: [[-150, 0x47764a, 24, 22]], homes: [], tall: 0 },
+  Rishikesh: { hour: "day", ground: 0x74a052, paving: 0xc9ac86, trees: "", water: "ahead", hills: [[-170, 0x6f9a7a, 32, 28]], homes: [0xf6e2bc, 0xe9a070, 0xfaf3e2], tall: 5 },
+  Haridwar: { hour: "gold", ground: 0xb9a878, paving: 0xd3ad84, trees: "", water: "ahead", hills: [[-170, 0x7f9a72, 24, 28]], homes: [0xf6e2bc, 0xe39a6a, 0xd97a5c], tall: 5.6 },
+  Srinagar: { hour: "day", ground: 0x6a9a50, paving: 0xb3a48c, trees: "round", water: "around", hills: [[-190, 0x8a9cb8, 44, 34]], homes: [], tall: 0 },
+  Jammu: { hour: "gold", ground: 0xa3a562, paving: 0xc9a07a, trees: "round", water: "", hills: [[-160, 0x8a9a80, 20, 26]], homes: [0xf3d9ac, 0xd98a66, 0xfaeed6], tall: 5 },
+  Amritsar: { hour: "gold", ground: 0xe0d3b8, paving: 0xf0e6d2, trees: "", water: "around", homes: [0xfaf3e2, 0xc9705a, 0xf0d9ac], tall: 5.6 },
+  Chandigarh: { hour: "day", ground: 0x6fa64f, paving: 0xc4b59c, trees: "round", water: "", hills: [[-190, 0x8fa8b0, 16, 30]], homes: [], tall: 0 },
+  Jaisalmer: { hour: "gold", ground: 0xe3c184, paving: 0xd9b074, trees: "", water: "", hills: [[-140, 0xe0b878, 7, 26]], homes: [0xecc27a, 0xe0b066, 0xf3d294], tall: 5 },
+  Jodhpur: { hour: "day", ground: 0xcfae80, paving: 0xbfa07c, trees: "", water: "", hills: [[-150, 0xb08a68, 12, 26]], homes: [0x4a86c4, 0x6aa3d6, 0x86b9e0, 0xe3edf2], tall: 5.4 },
+  Pushkar: { hour: "gold", ground: 0xdcbd88, paving: 0xe3c9a0, trees: "", water: "around", hills: [[-170, 0xb39468, 16, 28]], homes: [0xfbf5e8, 0xa9cfe0, 0xf6e2bc], tall: 5 },
+  "Mount Abu": { hour: "gold", ground: 0x7a9a52, paving: 0xbfa584, trees: "palm", water: "around", hills: [[-170, 0x7f9068, 22, 28]], homes: [], tall: 0 },
+  Nainital: { hour: "day", ground: 0x5f984c, paving: 0xb5a890, trees: "pine", water: "around", hills: [[-190, 0x7f9c94, 34, 32]], homes: [], tall: 0 },
+  Dharamshala: { hour: "day", ground: 0x62984c, paving: 0xb0a690, trees: "pine", water: "", hills: [[-190, 0x8ea2be, 52, 34], [-125, 0x4d8250, 12, 20]], homes: [], tall: 0 },
+  Dalhousie: { hour: "day", ground: 0x6fae4e, paving: 0xc0ae8c, trees: "pine", water: "", hills: [[-190, 0x93a7c0, 46, 34], [-130, 0x457a4a, 18, 20]], homes: [], tall: 0 },
+  Ayodhya: { hour: "dawn", ground: 0xb3a86c, paving: 0xd9a884, trees: "round", water: "", homes: [0xf0c08a, 0xe9a884, 0xfaeed6], tall: 4.6 },
+  Mathura: { hour: "gold", ground: 0xb9aa74, paving: 0xcf9f7a, trees: "", water: "ahead", homes: [0xe9b07a, 0xc9705a, 0xf6e2bc], tall: 5.2 },
+  Lucknow: { hour: "gold", ground: 0x8fa65a, paving: 0xd3ab80, trees: "round", water: "", homes: [0xf3dcac, 0xe6c48c], tall: 5 },
+  // North East and East
+  Guwahati: { hour: "mist", ground: 0x5a9048, paving: 0xb59c80, trees: "palm", water: "right", open: true, hills: [[-150, 0x5a8f60, 15, 24]], homes: [0xf6e6c4, 0xc97a5a, 0x7fb0a0], tall: 4.2 },
+  Tawang: { hour: "day", ground: 0x6a9850, paving: 0xb3a890, trees: "pine", water: "", hills: [[-190, 0x8a9ebc, 54, 34]], homes: [], tall: 0 },
+  Bhubaneswar: { hour: "dawn", ground: 0x93a558, paving: 0xc99a76, trees: "palm", water: "", homes: [0xf0c89a, 0xd98a66, 0xa9c4b8], tall: 4.4 },
+  Kolkata: { hour: "gold", ground: 0x6ba04c, paving: 0xc9ae90, trees: "round", water: "", homes: [], tall: 0 },
+  "Sri Vijaya Puram": { hour: "sea", ground: 0x7fb058, paving: 0xe0c89a, trees: "palm", water: "left", homes: [], tall: 0 },
+  // South
+  Munnar: { hour: "mist", ground: 0x4f9446, paving: 0xa99c82, trees: "round", water: "", hills: [[-170, 0x7fa39a, 32, 30], [-120, 0x4d8f50, 14, 20]], homes: [], tall: 0 },
+  Thiruvananthapuram: { hour: "gold", ground: 0x6fa050, paving: 0xd6b88c, trees: "palm", water: "", homes: [0xfaf0da, 0xf0c89a, 0xc9705a], tall: 4 },
+  Madurai: { hour: "dawn", ground: 0xc2ab78, paving: 0xc99e7c, trees: "palm", water: "", homes: [0xf2b8a0, 0x9cc4b4, 0xf6dca0, 0xb8a8d0], tall: 5 },
+  Kodaikanal: { hour: "mist", ground: 0x5a9048, paving: 0xaca28e, trees: "pine", water: "around", hills: [[-180, 0x86a49e, 30, 32]], homes: [], tall: 0 },
+  Ooty: { hour: "day", ground: 0x63a04c, paving: 0xc4ae90, trees: "pine", water: "", hills: [[-180, 0x7f9f98, 30, 32]], homes: [], tall: 0 },
+  Mysuru: { hour: "gold", ground: 0x7fa04e, paving: 0xd9b48c, trees: "palm", water: "", hills: [[-190, 0x8a9a70, 14, 34]], homes: [], tall: 0 },
+  Bengaluru: { hour: "day", ground: 0x62a04a, paving: 0xc9a684, trees: "round", water: "", homes: [], tall: 0 },
+  Hampi: { hour: "gold", ground: 0xb8a566, paving: 0xc79e74, trees: "palm", water: "", hills: [[-150, 0xc09a72, 13, 22]], homes: [], tall: 0 },
+  Chennai: { hour: "sea", ground: 0xd3b884, paving: 0xc99c78, trees: "palm", water: "", homes: [0xf6dca0, 0x8fc4c9, 0xf2a88a, 0xfaf0da], tall: 5 },
+  Visakhapatnam: { hour: "sea", ground: 0xe3cb94, paving: 0xc9b898, trees: "palm", water: "ahead", homes: [0xfaf0da, 0x9cc4d3, 0xf0c08a], tall: 6.4 },
+  // West and Central
+  Pune: { hour: "gold", ground: 0x8aa352, paving: 0xb99c7c, trees: "round", water: "", hills: [[-160, 0x8f9a72, 18, 28]], homes: [0xd9a070, 0xf3dcb4, 0xb9785a], tall: 5 },
+  Nashik: { hour: "mist", ground: 0x68984a, paving: 0xa39788, trees: "round", water: "", hills: [[-170, 0x7f9f84, 24, 28]], homes: [0xf0d9b0, 0xc98a66, 0xe9c48c], tall: 4.4 },
+  "Chhatrapati Sambhajinagar": { hour: "dawn", ground: 0x86a254, paving: 0xd3b896, trees: "cypress", water: "", hills: [[-160, 0xa38f78, 17, 28]], homes: [], tall: 0 },
+  Ahmedabad: { hour: "gold", ground: 0xc4ab78, paving: 0xc99e78, trees: "round", water: "", homes: [0xe9bf88, 0xd3966a, 0xf3dcb4], tall: 5.6 },
+  Dwarka: { hour: "sea", ground: 0xe0c896, paving: 0xd3b98e, trees: "", water: "ahead", homes: [0xf3e0bc, 0xe0c08c, 0x9cc0c9], tall: 5 },
+  Gwalior: { hour: "day", ground: 0xb5a466, paving: 0xc4a27a, trees: "round", water: "", hills: [[-150, 0xa8916a, 12, 26]], homes: [0xf0d0a0, 0xd9a878], tall: 4.4 },
+  Indore: { hour: "dawn", ground: 0xb3a672, paving: 0xc2a284, trees: "round", water: "", homes: [0xe9b88c, 0x9cb8b0, 0xf3dcb4, 0xc9806a], tall: 5.6 },
+  Ujjain: { hour: "gold", ground: 0xb0a568, paving: 0xd0a67e, trees: "round", water: "left", open: true, homes: [0xf3dcb0, 0xe09a6a], tall: 4.8 },
 };
 /** Cities with a view of their own. */
 export const hasView = (name) => Object.hasOwn(SURROUNDINGS, name) && Object.hasOwn(LANDMARKS, name);
@@ -101,6 +155,12 @@ export function buildCity({ name, fonts, pictures, haze }) {
     for (const s of [-1, 1]) box(0.4, 0.3, 90, 0x8a6a45, s * 8.3, 0.12, -35);
   }
 
+  else if (place.water === "around") {
+    pour(0, -77, 150, 80);
+    wet = (x, z) => z < -36;
+    box(150, 0.4, 0.6, 0xd9c9ac, 0, 0.12, -37);
+  }
+
   /* ---- Homes, trees and hills ---- */
   const TRIM = 0xfff1d6;
   if (place.homes.length) {
@@ -109,7 +169,7 @@ export function buildCity({ name, fonts, pictures, haze }) {
         const length = 3.4 + random() * 2.4;
         const at = z - length / 2;
         const x = side * (9.6 + random() * 0.6);
-        if (!wet(side * 12, at)) {
+        if (!wet(side * (place.open ? 16 : 12), at)) {
           const h = place.tall * (0.65 + random() * 0.5);
           const color = place.homes[Math.floor(random() * place.homes.length)];
           const facing = -side * (Math.PI / 2);
@@ -169,7 +229,7 @@ export function buildCity({ name, fonts, pictures, haze }) {
     }
   }
   // The approach to the landmark.
-  lay(9, 13, place.paving, -41, 0.01);
+  if (place.water !== "around") lay(9, 13, place.paving, -41, 0.01);
   kit.within(0, 0, CITY.landmark, 0, 1, () => LANDMARKS[name](kit));
 
   /* ---- Boards and milestones ---- */

@@ -357,6 +357,9 @@ export async function openHall({ canvas, pad, arrival, still, news, roads, tell,
   let last = 0;
   let frame = 0;
   let lost = false;
+  /** When the street comes to rest under a page. The camera arrives at its sign first. */
+  let restFrom = Infinity;
+  let drawn = 0;
   let cursor = "";
 
   function tick(now) {
@@ -364,6 +367,9 @@ export async function openHall({ canvas, pad, arrival, still, news, roads, tell,
     frame = requestAnimationFrame(tick);
     const ms = now - last;
     last = now;
+    // A page of the site covers the street: one picture a second is enough, and the phone keeps its strength for the page.
+    if (now > restFrom && now - drawn < 1000) return;
+    drawn = now;
     const dt = clamp(ms / 1000, 0.0001, 0.05);
     // The flowers start with the visitor, so the first live frame matches the arrival picture.
     if (state !== "load" && !arrival.picture && !still) time += dt;
@@ -503,6 +509,9 @@ export async function openHall({ canvas, pad, arrival, still, news, roads, tell,
     goOn,
     leave,
     comeBack,
+    rest(on) {
+      restFrom = on ? performance.now() + 1500 : Infinity;
+    },
     setSound(on) {
       woke = true;
       sound.toggle(on);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { goTo } from "@/lib/hifi/stay.mjs";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import FormField, { fieldBase } from "@/components/forms/FormField";
@@ -90,7 +91,7 @@ export default function SignupPage() {
       setDone(email);
       return;
     }
-    router.push("/");
+    goTo(router, "/");
   };
 
   if (done) {

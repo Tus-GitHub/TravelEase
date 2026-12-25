@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { goTo, signInAt } from "@/lib/hifi/stay.mjs";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import FormField, { fieldBase } from "@/components/forms/FormField";
@@ -104,7 +105,7 @@ export default function LoginPage() {
     // paths only, to avoid an open redirect.
     const raw = new URLSearchParams(window.location.search).get("redirect");
     const dest = loginReturnPath(raw);
-    router.push(result.role === 'driver' ? '/drive' : dest);
+    goTo(router, result.role === 'driver' ? '/drive' : dest);
   };
 
   return (
@@ -141,7 +142,7 @@ export default function LoginPage() {
           <p className="text-sm text-white/65">Enter your mobile number and verify the SMS code on the secure sign-in page.</p>
           <Button fullWidth variant="accent" size="lg" onClick={() => {
             const returnTo = loginReturnPath(new URLSearchParams(window.location.search).get("redirect"));
-            window.location.assign(`/api/auth/mobile?redirect=${encodeURIComponent(returnTo)}`);
+            signInAt(`/api/auth/mobile?redirect=${encodeURIComponent(returnTo)}`);
           }}>Continue with mobile OTP</Button>
           <p className="text-xs leading-relaxed text-white/55">First time? Sign in with email or Google, then link your mobile number in My account. Email + password and Google remain available when SMS is unavailable.</p>
         </div>

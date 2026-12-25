@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { hasView } from "../../src/lib/hifi/cities.mjs";
+import { createKit } from "../../src/lib/hifi/kit.mjs";
+import { whereTo } from "../../src/lib/hifi/stay.mjs";
+import { LANDMARKS } from "../../src/lib/hifi/landmarks.mjs";
 import { findCities, packagesFor } from "../../src/lib/hifi/guide.mjs";
 import {
   ARRIVAL, CHOWK, CITY, CITY_PLACES, cityLeft, CROSSROADS, gateCrossed, GATE_Z, HALF_STREET, keepIn, keepInCity, labAddress, LAB_HOME, neighbours,
@@ -61,6 +64,27 @@ test("every city on a road has a view of its own", () => {
   assert.equal(new Set(names).size, names.length);
   for (const name of names) assert.ok(hasView(name), name);
   assert.equal(hasView("Atlantis"), false);
+});
+
+test("every landmark can be built, stands up and stays light enough for a phone", () => {
+  const names = ROADS.flatMap((road) => road.cities);
+  assert.deepEqual(Object.keys(LANDMARKS).sort(), [...names].sort());
+  for (const name of names) {
+    const meshes = [];
+    const kit = createKit({ add: (mesh) => meshes.push(mesh) });
+    LANDMARKS[name](kit);
+    kit.finish();
+    let triangles = 0;
+    let height = 0;
+    for (const { geometry } of meshes) {
+      const { array, count } = geometry.getAttribute("position");
+      triangles += count / 3;
+      assert.ok(array.every(Number.isFinite), `${name}: a point is missing`);
+      for (let i = 1; i < array.length; i += 3) height = Math.max(height, array[i]);
+    }
+    assert.ok(triangles < 16000, `${name}: ${triangles} triangles`);
+    assert.ok(height > 10 && height < 34, `${name}: ${height} high`);
+  }
 });
 
 test("a city ends at both ends of its road and its boards can be read", () => {
@@ -127,4 +151,18 @@ test("the way back goes only to a TS Labs address", () => {
 test("a tall screen sees more from top to bottom", () => {
   assert.equal(walkingFov(1.6), ARRIVAL.fov);
   assert.ok(walkingFov(0.46) > ARRIVAL.fov);
+});
+
+test("every link has a place that keeps the visitor in the street", () => {
+  const origin = "https://travelease-rouge.vercel.app";
+  const kind = (href) => whereTo(href, origin).kind;
+  for (const href of ["/vehicles", "/vehicles/3", "/packages/x#book-package", "/booking?vehicle=2&mode=custom", "/login?redirect=/hifi", "/profile/bookings", "/terms", `${origin}/hotels`]) assert.equal(kind(href), "page", href);
+  for (const href of ["/", "/hifi", "/hifi?page=%2Fvehicles", "/#packages"]) assert.equal(kind(href), "street", href);
+  assert.equal(kind("/#build-package"), "plan");
+  assert.equal(kind("/api/auth/google?next=/login"), "signin");
+  for (const href of ["/admin", "/admin/pages", "/drive"]) assert.equal(kind(href), "staff", href);
+  for (const href of ["https://evil.example/", "//evil.example/x", "/\\evil.example"]) assert.equal(kind(href), "away", href);
+  for (const href of ["tel:+911234567890", "mailto:a@b.c", "javascript:alert(1)", "/api/bookings"]) assert.equal(kind(href), "other", href);
+  assert.equal(whereTo(`${origin}/vehicles/3?a=1#b`, origin).at, "/vehicles/3?a=1#b");
+  assert.equal(readArrival("?page=%2Fvehicles%2F3").page, "/vehicles/3");
 });

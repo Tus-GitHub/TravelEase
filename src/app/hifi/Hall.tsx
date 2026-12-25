@@ -7,8 +7,10 @@ import ViewSwitch from "@/components/layout/ViewSwitch";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteContact } from "@/context/SiteContactContext";
 import { labAddress, LAB_HOME, neighbours, readArrival } from "@/lib/hifi/plan.mjs";
+import { markBack, OPEN_PAGE, whereTo } from "@/lib/hifi/stay.mjs";
 import { ARRIVAL_BLUR } from "./arrival-blur";
 import Counter, { TITLES } from "./Counters";
+import PageWindow from "./PageWindow";
 import type { CounterName, HallData, RoadCard } from "./types";
 
 interface State {
@@ -38,6 +40,7 @@ interface World {
   visit(city: string): void;
   leave(where: { to: string }): void;
   comeBack(): void;
+  rest(on: boolean): void;
   setSound(on: boolean): void;
   dispose(): void;
 }
@@ -50,10 +53,12 @@ const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shi
 
 export default function Hall({ data }: { data: HallData }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const contact = useSiteContact();
   const [state, tell] = useReducer((before: State, change: Partial<State>) => ({ ...before, ...change }), first);
   const [counter, setCounter] = useState<CounterName | null>(null);
+  /** The page of the site shown over the street: where it was opened, and where it is now. */
+  const [page, setPage] = useState<{ src: string; at: string } | null>(null);
   const [picture, setPicture] = useState(false);
   /** The road or the place of a city a counter was opened for. */
   const [road, setRoad] = useState("");
@@ -73,7 +78,12 @@ export default function Hall({ data }: { data: HallData }) {
     // Read once: the address is tidied below, and in development this effect runs twice.
     const arrival = (came.current ??= readArrival(window.location.search));
     lab.current = labAddress(document.referrer, window.location.hostname);
-    queueMicrotask(() => !gone && setPicture(arrival.picture));
+    const asked = whereTo(arrival.page || "/", window.location.origin);
+    queueMicrotask(() => {
+      if (gone) return;
+      setPicture(arrival.picture);
+      if (asked.kind === "page") setPage({ src: asked.at, at: asked.at });
+    });
     if (arrival.fromLab) {
       // Coming in from TS Labs happens once; a reload or a shared link should not repeat it.
       window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -157,14 +167,76 @@ export default function Hall({ data }: { data: HallData }) {
     else hall.current?.close();
   }, [counter, status]);
 
+  const covered = Boolean(page);
+  useEffect(() => {
+    if (status === "ready") hall.current?.rest(covered);
+  }, [covered, status]);
+
   const close = useCallback(() => setCounter(null), []);
+  const openPage = useCallback((at: string) => setPage({ src: at, at }), []);
+  /** Back to the counter underneath, or to the street. Signing in or booking may have happened in the window. */
+  const closePage = useCallback(() => {
+    setPage(null);
+    void refreshUser();
+  }, [refreshUser]);
+  const closeAll = useCallback(() => {
+    closePage();
+    setCounter(null);
+  }, [closePage]);
+  const movePage = useCallback(
+    (to: string) => {
+      const { kind, at } = whereTo(to, window.location.origin);
+      if (kind === "page") setPage((now) => (now && now.at !== at ? { ...now, at } : now));
+      else if (kind === "staff") window.location.assign(at);
+      else closePage();
+      if (kind === "plan") setCounter("plan");
+    },
+    [closePage],
+  );
+  // The booking form in the planner moves on by itself (goTo in lib/hifi/stay.mjs).
+  useEffect(() => {
+    function ask(e: Event) {
+      e.preventDefault();
+      openPage((e as CustomEvent<string>).detail);
+    }
+    window.addEventListener(OPEN_PAGE, ask);
+    return () => window.removeEventListener(OPEN_PAGE, ask);
+  }, [openPage]);
+  // Back from Google without signing in: nobody needs to be brought back any more.
+  useEffect(() => {
+    markBack();
+    window.addEventListener("pageshow", markBack);
+    return () => window.removeEventListener("pageshow", markBack);
+  }, []);
+
+  // The Back button of the phone or browser closes what is open before it leaves the street, and a
+  // reload opens the same page again.
+  const layer = page ? 2 : counter ? 1 : 0;
+  const at = page?.at ?? "";
+  useEffect(() => {
+    if (status === "loading") return;
+    const address = at ? `/hifi?page=${encodeURIComponent(at)}` : "/hifi";
+    if (layer && !window.history.state?.hallOpen) window.history.pushState({ hallOpen: true }, "", address);
+    else if (window.location.pathname + window.location.search !== address && !new URLSearchParams(window.location.search).has("picture")) window.history.replaceState({ hallOpen: Boolean(window.history.state?.hallOpen) }, "", address);
+  }, [layer, at, status]);
+  useEffect(() => {
+    function back() {
+      if (window.history.state?.hallOpen) return;
+      if (layer === 2) closePage();
+      else if (layer === 1) setCounter(null);
+    }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [layer, closePage]);
   function open(name: CounterName) {
     setRoad("");
     setSpot(0);
-    setCounter(counter === name ? null : name);
+    if (page) closePage();
+    setCounter(counter === name && !page ? null : name);
   }
   /** To a city, or to the crossroads with "". Without the 3D view its panel opens instead. */
   function visit(key: string) {
+    if (page) closePage();
     if (status === "ready") {
       setCounter(null);
       hall.current?.visit(key);
@@ -176,7 +248,7 @@ export default function Hall({ data }: { data: HallData }) {
   }
   const live = status === "ready" && !leaving && !picture;
   // Without the 3D view the words stay up, or there would be nothing but a blank page behind the buttons.
-  const welcome = !counter && !leaving && (status === "flat" || (status === "ready" && !moved && !city));
+  const welcome = !counter && !page && !leaving && (status === "flat" || (status === "ready" && !moved && !city));
 
   function toNormal(e: ReactMouseEvent<HTMLAnchorElement>) {
     if (!plainClick(e) || status !== "ready") return;
@@ -195,7 +267,7 @@ export default function Hall({ data }: { data: HallData }) {
       className="hall"
       data-status={status}
       data-touch={touch || undefined}
-      data-open={counter || undefined}
+      data-open={counter || (page ? "page" : undefined)}
       data-leaving={leaving || undefined}
       data-travelling={travelling || undefined}
       data-city={city ? "" : undefined}
@@ -306,7 +378,8 @@ export default function Hall({ data }: { data: HallData }) {
         </svg>
       </div>
 
-      {counter && !leaving && !travelling ? <Counter name={counter} data={data} city={city} road={road} spot={spot} onSpot={setSpot} onOpen={open} onVisit={visit} onClose={close} /> : null}
+      {counter && !leaving && !travelling ? <Counter name={counter} data={data} city={city} road={road} spot={spot} onSpot={setSpot} onOpen={open} onVisit={visit} onClose={close} onPage={openPage} under={covered} /> : null}
+      {page && !leaving ? <PageWindow key={page.src} src={page.src} back={counter ? (city && counter === "city" ? city.name : TITLES[counter]) : "Street"} onBack={closePage} onClose={closeAll} onMove={movePage} /> : null}
 
       <noscript>
         <div className="hall-flat">

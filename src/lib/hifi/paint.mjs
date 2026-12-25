@@ -200,7 +200,13 @@ export function stonePicture(title, line, fonts) {
     c.fillStyle = "#1f2937";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    fitted(c, title, w / 2, 104, w - 40, 66, (s) => `700 ${s}px ${fonts.display}`);
+    const letters = (s) => `700 ${s}px ${fonts.display}`;
+    c.font = letters(46);
+    if (c.measureText(title).width > w - 40 && title.includes(" ")) {
+      const cut = title.lastIndexOf(" ");
+      fitted(c, title.slice(0, cut), w / 2, 62, w - 36, 54, letters, 0.4);
+      fitted(c, title.slice(cut + 1), w / 2, 122, w - 36, 54, letters, 0.4);
+    } else fitted(c, title, w / 2, 104, w - 40, 66, letters, 0.4);
     const words = line.split(" ");
     c.font = `600 40px ${fonts.sans}`;
     const lines = [""];

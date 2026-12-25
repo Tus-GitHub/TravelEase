@@ -15,15 +15,22 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <div className="site-grain" aria-hidden />
-      <ScrollProgress />
-      <PointerGlow />
-      <Navbar cmsNavigation={cmsNavigation} header={home?.chrome?.header} />
+      {/* The Hi-Fi street has its own way around, so its window leaves these out (globals.css). */}
+      <div className="site-chrome">
+        <ScrollProgress />
+        <PointerGlow />
+        <Navbar cmsNavigation={cmsNavigation} header={home?.chrome?.header} />
+      </div>
       {/* Clip reveal transforms without creating a separate scroll container. */}
       <div className="site-page-content overflow-x-clip">
         {children}
-        <Footer cmsNavigation={cmsNavigation} chrome={home?.chrome} />
+        <div className="site-chrome">
+          <Footer cmsNavigation={cmsNavigation} chrome={home?.chrome} />
+        </div>
       </div>
-      <WhatsAppConcierge />
+      <div className="site-chrome">
+        <WhatsAppConcierge />
+      </div>
     </>
   );
 }

@@ -96,14 +96,14 @@ export default async function HifiPage() {
       line: [inRegion ? count(inRegion, "city", "cities") : "", offers ? count(offers, "package") : ""].filter(Boolean).join(" · "),
       cities: along.map(({ name, city }) => {
         const { here, nearby } = packagesFor(city, cards);
-        const best = here[0] ?? nearby[0];
         return {
           key: city.key,
           name,
           spots: city.spots.slice(0, 3).map(({ name: title, tag, image }) => ({ name: title, tag, image })),
           packages: {
             line: here.length ? `${count(here.length, "trip")} here from ${rupees(Math.min(...here.map((p) => p.pricePerPerson)))}` : nearby.length ? `${count(nearby.length, "trip")} in the ${region}` : "Plan your own trip",
-            image: best?.imageUrl ?? "",
+            // The city itself when no package comes here: another city's sights would mislead.
+            image: here[0]?.imageUrl || city.spots[0]?.image || "",
           },
         };
       }),

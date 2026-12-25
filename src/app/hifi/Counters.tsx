@@ -1,15 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { Suspense, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import NextLink from "next/link";
+import { type ComponentProps, type MouseEvent, Suspense, useEffect, useRef, useState } from "react";
 
 import BookingStatusBadge from "@/components/booking/BookingStatusBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteContact } from "@/context/SiteContactContext";
 import { findCities, packagesFor } from "@/lib/hifi/guide.mjs";
+import { whereTo } from "@/lib/hifi/stay.mjs";
 import type { TravelPackage } from "@/types";
 import type { CityCard, CounterName, HallData } from "./types";
+
+/** These open in the window over the street, which fetches the page itself. */
+const Link = (props: ComponentProps<typeof NextLink>) => <NextLink prefetch={false} {...props} />;
 
 // The real booking and contact forms, fetched only when their counter is first opened.
 const loading = () => <p className="hall-note" role="status">Opening the counter…</p>;
@@ -42,10 +47,14 @@ interface CounterProps {
   onOpen: (name: CounterName) => void;
   onVisit: (city: string) => void;
   onClose: () => void;
+  /** Opens a page of the site in the window over the street. */
+  onPage: (href: string) => void;
+  /** That window is open on top of this counter. */
+  under: boolean;
 }
 
 /** One counter, over the street. It keeps the keyboard inside and closes with Esc. */
-export default function Counter({ name, data, city, road, spot, onSpot, onOpen, onVisit, onClose }: CounterProps) {
+export default function Counter({ name, data, city, road, spot, onSpot, onOpen, onVisit, onClose, onPage, under }: CounterProps) {
   const title = city && name === "city" ? city.name : city && name === "packages" ? `Packages for ${city.name}` : city && name === "plan" ? `Plan a trip to ${city.name}` : TITLES[name];
   const panel = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -63,7 +72,7 @@ export default function Counter({ name, data, city, road, spot, onSpot, onOpen, 
     function key(e: KeyboardEvent) {
       const element = panel.current;
       // A list, calendar or dialog of the site that is open on top takes its keys first.
-      if (!element || e.defaultPrevented || document.querySelector("dialog[open], .control-popover")) return;
+      if (!element || under || e.defaultPrevented || document.querySelector("dialog[open], .control-popover")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -81,10 +90,19 @@ export default function Counter({ name, data, city, road, spot, onSpot, onOpen, 
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, [onClose, under]);
+  /** Links to the site's pages open over the street. This also covers those inside the booking and contact forms. */
+  function follow(e: MouseEvent<HTMLElement>) {
+    const link = e.target instanceof Element ? e.target.closest("a") : null;
+    if (!link?.href || (link.target && link.target !== "_self") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const { kind, at } = whereTo(link.href, window.location.origin);
+    if (kind !== "page") return;
+    e.preventDefault();
+    onPage(at);
+  }
 
   return (
-    <section className="hall-counter" data-counter={name} ref={panel} role="dialog" aria-label={title} tabIndex={-1}>
+    <section className="hall-counter" data-counter={name} ref={panel} role="dialog" aria-label={title} tabIndex={-1} inert={under} onClickCapture={follow}>
       <header>
         <h2>{title}</h2>
         <button type="button" className="hall-close" aria-label="Close" onClick={onClose}>
@@ -109,6 +127,11 @@ export default function Counter({ name, data, city, road, spot, onSpot, onOpen, 
 function Photo({ src }: { src: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img className="hall-photo" src={src} alt="" loading="lazy" decoding="async" /> : <span className="hall-photo" aria-hidden="true" />;
+}
+
+/** The list of cities shows many at once, so our own photographs come in a small size. */
+function Thumb({ src }: { src: string }) {
+  return src.startsWith("/") ? <Image className="hall-photo" src={src} alt="" width={256} height={171} sizes="170px" /> : <Photo src={src} />;
 }
 
 function PackageRow({ p }: { p: TravelPackage }) {
@@ -170,7 +193,7 @@ function Cities({ data, road, here, onVisit }: { data: HallData; road: string; h
         {walkable.map((c) => (
           <li key={c.key}>
             <button type="button" disabled={c.key === here?.key} onClick={() => onVisit(c.key)}>
-              <Photo src={c.spots[0]?.image ?? ""} />
+              <Thumb src={c.spots[0]?.image ?? ""} />
               <strong>{c.name}</strong>
               <small>{c.key === here?.key ? "You are here" : c.state === c.name ? c.regionName : c.state}</small>
             </button>

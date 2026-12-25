@@ -45,12 +45,19 @@ export const PLACES = {
  * catalogue. A city the catalogue no longer lists is left out.
  */
 export const ROADS = [
-  { id: "west", region: "West", angle: -56, tint: "#0f6e56", cities: ["Mumbai", "Panaji"] },
-  { id: "south", region: "South", angle: -34, tint: "#185fa5", cities: ["Alappuzha", "Kochi"] },
-  { id: "central", region: "Central", angle: -12, tint: "#993c1d", cities: ["Khajuraho", "Bhopal"] },
-  { id: "north", region: "North", angle: 12, tint: "#993556", cities: ["Agra", "Jaipur"] },
-  { id: "east", region: "East", angle: 34, tint: "#3b6d11", cities: ["Darjeeling", "Puri"] },
-  { id: "north-east", region: "North East", angle: 56, tint: "#534ab7", cities: ["Shillong", "Gangtok"] },
+  { id: "west", region: "West", angle: -56, tint: "#0f6e56", cities: ["Mumbai", "Panaji", "Pune", "Nashik", "Chhatrapati Sambhajinagar", "Ahmedabad", "Dwarka"] },
+  { id: "south", region: "South", angle: -34, tint: "#185fa5", cities: [
+    "Alappuzha", "Kochi", "Munnar", "Thiruvananthapuram", "Madurai", "Kodaikanal", "Ooty", "Mysuru", "Bengaluru", "Hampi", "Chennai", "Visakhapatnam",
+  ] },
+  { id: "central", region: "Central", angle: -12, tint: "#993c1d", cities: ["Khajuraho", "Gwalior", "Bhopal", "Indore", "Ujjain"] },
+  { id: "north", region: "North", angle: 12, tint: "#993556", cities: [
+    // From the Taj through Rajasthan, up through Punjab to the high mountains, and down the Ganga.
+    "Agra", "Mathura", "Jaipur", "Pushkar", "Jodhpur", "Jaisalmer", "Mount Abu", "Udaipur",
+    "Delhi", "Chandigarh", "Amritsar", "Dharamshala", "Dalhousie", "Jammu", "Srinagar", "Leh", "Manali", "Shimla",
+    "Chakrata", "Mussoorie", "Dehradun", "Rishikesh", "Haridwar", "Nainital", "Lucknow", "Ayodhya", "Varanasi",
+  ] },
+  { id: "east", region: "East", angle: 34, tint: "#3b6d11", cities: ["Darjeeling", "Kolkata", "Bhubaneswar", "Puri", "Sri Vijaya Puram"] },
+  { id: "north-east", region: "North East", angle: 56, tint: "#534ab7", cities: ["Shillong", "Guwahati", "Gangtok", "Tawang"] },
 ];
 const SIGN_AT = 11;
 const LEAVES_AT = 14;
@@ -192,5 +199,6 @@ export function readArrival(search) {
     fromLab: params.get("from") === "tslabs",
     quiet: params.get("sound") === "off",
     picture: params.has("picture"),
+    page: params.get("page") ?? "",
   };
 }

@@ -1,72 +1,17 @@
 // The landmark each city is known by, in simple shapes. Every one stands around its own origin, faces
 // +z, and is 12 to 18 units tall, so the same model closes a city's road and marks its region's road
 // at the crossroads.
-import { CylinderGeometry, IcosahedronGeometry, LatheGeometry, PlaneGeometry, Shape, ShapeGeometry, TorusGeometry, Vector2 } from "three";
-
-const turned = (points, sides = 18) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), sides);
-/** An onion dome of radius 1, standing on y = 0. */
-const ONION = [[0.86, 0], [1, 0.32], [0.98, 0.66], [0.8, 1.02], [0.5, 1.34], [0.2, 1.6], [0.05, 1.86], [0, 1.95]];
-const onion = (r, sides) => turned(ONION.map(([a, y]) => [a * r, y * r]), sides);
-/** The curved tower of a northern temple, height 1 and radius 1 at the foot. */
-const SHIKHARA = [[1, 0], [0.98, 0.2], [0.9, 0.42], [0.76, 0.62], [0.56, 0.8], [0.34, 0.93], [0.24, 0.97]];
-
-function shikhara(k, color, cap, x, y, z, r, h) {
-  k.add(k.lit, turned(SHIKHARA.map(([a, b]) => [a * r, b * h]), 12), color, x, y, z);
-  for (const t of [0.22, 0.42, 0.6, 0.76]) k.add(k.lit, new TorusGeometry(r * (1.02 - t * t * 0.95), r * 0.035, 5, 12).rotateX(Math.PI / 2), cap, x, y + h * t, z);
-  k.add(k.lit, new CylinderGeometry(r * 0.42, r * 0.42, h * 0.05, 14), cap, x, y + h * 0.985, z);
-  k.ball(r * 0.15, 0xf5b301, x, y + h * 1.05, z);
-}
-/** A small pavilion with a dome on four posts. */
-function chhatri(k, r, color, roof, x, y, z) {
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) k.post(r * 0.12, r * 1.4, color, x + dx * r * 0.65, y + r * 0.7, z + dz * r * 0.65);
-  k.box(r * 1.9, r * 0.14, r * 1.9, color, x, y + r * 1.45, z);
-  k.add(k.lit, onion(r * 0.82, 12), roof, x, y + r * 1.5, z);
-}
-/** A dark pointed opening with a pale frame, on a wall that faces +z. */
-function opening(k, w, h, frame, inside, x, y, z, turn = 0) {
-  const out = 0.02;
-  k.arch(w, h, frame, x + Math.sin(turn) * out, y, z + Math.cos(turn) * out, turn, k.lit);
-  k.arch(w * 0.8, h * 0.95, inside, x + Math.sin(turn) * out * 2.5, y, z + Math.cos(turn) * out * 2.5, turn, k.lit);
-}
-const triangle = (points) => {
-  const s = new Shape();
-  points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
-  return new ShapeGeometry(s);
-};
-/** A mountain with a white head. */
-function peak(k, x, z, r, h, rock, snow, sides = 7, turn = 0) {
-  k.cone(r, h, rock, x, 0, z, sides, turn);
-  if (snow) k.cone(r * 0.46, h * 0.46, 0xfaf7f2, x, h * 0.555, z, sides, turn);
-}
-export function palm(k, x, z, h = 7, lean = 0.1) {
-  for (let i = 0; i < 5; i++) k.add(k.lit, new CylinderGeometry(0.13, 0.17, h / 5 + 0.05, 6), 0x7c5a3a, x + lean * i * i * 0.08, (i + 0.5) * (h / 5), z);
-  const top = x + lean * 1.6;
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const frond = new PlaneGeometry(2.7, 0.55, 3, 1);
-    const p = frond.getAttribute("position");
-    for (let n = 0; n < p.count; n++) {
-      const along = p.getX(n) + 1.35;
-      p.setY(n, p.getY(n) * (1.15 - along * 0.32));
-      p.setZ(n, along * 0.22 - along * along * 0.24);
-    }
-    frond.translate(1.35, 0, 0).rotateX(-Math.PI / 2);
-    frond.computeVertexNormals();
-    // Both faces, so it is never a gap in the sky from below.
-    const under = frond.clone();
-    under.index.array.reverse();
-    under.computeVertexNormals();
-    k.add(k.lit, frond, i % 2 ? 0x3f8a43 : 0x56a04a, top, h, z, a);
-    k.add(k.lit, under, 0x3f8a43, top, h, z, a);
-  }
-  for (const a of [0, 2, 4]) k.ball(0.16, 0x8a5a2b, top + Math.sin(a) * 0.22, h - 0.2, z + Math.cos(a) * 0.22);
-}
-export function pine(k, x, z, h = 5, color = 0x2f5d43) {
-  k.post(h * 0.035, h * 0.3, 0x5b3d28, x, h * 0.15, z);
-  for (let i = 0; i < 3; i++) k.cone(h * (0.24 - i * 0.055), h * 0.42, color, x, h * (0.18 + i * 0.21), z, 7, i);
-}
+import { CylinderGeometry, IcosahedronGeometry, TorusGeometry } from "three";
+import { NORTH } from "./landmarks-north.mjs";
+import { SOUTH_AND_EAST } from "./landmarks-south-east.mjs";
+import { WEST_AND_CENTRAL } from "./landmarks-west-central.mjs";
+import { beam, chhatri, onion, opening, palm, peak, pine, shikhara, triangle, turned } from "./shapes.mjs";
 
 export const LANDMARKS = {
+  ...NORTH,
+  ...WEST_AND_CENTRAL,
+  ...SOUTH_AND_EAST,
+
   /** The Taj Mahal. */
   Agra(k) {
     const marble = 0xfdf7ec;
@@ -148,24 +93,18 @@ export const LANDMARKS = {
   /** The Chinese fishing nets of Fort Kochi. */
   Kochi(k) {
     const pole = 0x5a4632;
-    const beam = (a, b, r) => {
-      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const length = Math.hypot(...d);
-      const g = new CylinderGeometry(r * 0.7, r, length, 6).rotateX(Math.PI / 2);
-      g.rotateX(-Math.asin(d[1] / length)).rotateY(Math.atan2(d[0], d[2]));
-      k.add(k.lit, g, pole, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    };
+    const stick = (a, b, r) => beam(k, a, b, r, pole);
     const net = (x, z, turn, size) =>
       k.within(x, 0, z, turn, size, () => {
         for (const s of [-1, 1]) {
-          beam([s * 1.6, 0, -2], [0, 8.6, 0.6], 0.2);
-          beam([s * 1.2, 0, 1.4], [0, 8.6, 0.6], 0.14);
+          stick([s * 1.6, 0, -2], [0, 8.6, 0.6], 0.2);
+          stick([s * 1.2, 0, 1.4], [0, 8.6, 0.6], 0.14);
         }
-        beam([0, 2.4, -5], [0, 8.6, 0.6], 0.1);
-        beam([0, 8.6, 0.6], [0, 11.4, 6.2], 0.16);
+        stick([0, 2.4, -5], [0, 8.6, 0.6], 0.1);
+        stick([0, 8.6, 0.6], [0, 11.4, 6.2], 0.16);
         const top = [0, 11.4, 6.2];
         const corners = [[-4.6, 5.6, 2.4], [4.6, 5.6, 2.4], [4.6, 5.6, 10], [-4.6, 5.6, 10]];
-        for (const c of corners) beam(top, c, 0.09);
+        for (const c of corners) stick(top, c, 0.09);
         // The net hangs in a shallow bowl between the four tips.
         for (let i = 0; i <= 8; i++) for (const along of [0, 1]) {
           const u = i / 8;
@@ -174,7 +113,7 @@ export const LANDMARKS = {
             const v = j / 6;
             const [a, b] = along ? [u, v] : [v, u];
             const at = [-4.6 + a * 9.2, 5.6 - Math.sin(a * Math.PI) * Math.sin(b * Math.PI) * 2.6, 2.4 + b * 7.6];
-            if (before) beam(before, at, 0.028);
+            if (before) stick(before, at, 0.028);
             before = at;
           }
         }

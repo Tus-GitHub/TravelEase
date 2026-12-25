@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 
+import { stayScript } from "@/lib/hifi/stay.mjs";
+
 export type ThemePreference = "light" | "dark" | "system";
 type Resolved = "light" | "dark";
 
@@ -34,6 +36,8 @@ function systemPrefersDark(): boolean {
 }
 
 function resolve(pref: ThemePreference): Resolved {
+  // Pages in the window of the Hi-Fi street wear its colours, whatever theme was chosen.
+  if (typeof document !== "undefined" && document.documentElement.dataset.hall !== undefined) return "dark";
   if (pref === "system") return systemPrefersDark() ? "dark" : "light";
   return pref;
 }
@@ -49,9 +53,10 @@ function apply(resolved: Resolved) {
  */
 export const themeInitScript = `
 (function(){
+${stayScript}
   try {
     var s = localStorage.getItem('${STORAGE_KEY}');
-    var dark = s === 'dark' || (s === 'system' &&
+    var dark = 'hall' in document.documentElement.dataset || s === 'dark' || (s === 'system' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', dark);
   } catch (e) {}

@@ -8,6 +8,7 @@ import ActionDialog from "@/components/common/ActionDialog";
 import EditButton from "@/components/common/EditButton";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { goTo } from "@/lib/hifi/stay.mjs";
 import Section from "@/components/account/AccountSection";
 import Card from "@/components/common/Card";
 import Avatar from "@/components/common/Avatar";
@@ -211,7 +212,7 @@ export default function ProfilePage() {
           </div>
         </Card>
 
-        {loggingOut && <ActionDialog title="Log out of your account?" description="Your bookings and saved trips will be here when you return." confirmLabel="Log out" onConfirm={async () => { await logout(); router.push("/"); }} onClose={() => setLoggingOut(false)} />}
+        {loggingOut && <ActionDialog title="Log out of your account?" description="Your bookings and saved trips will be here when you return." confirmLabel="Log out" onConfirm={async () => { await logout(); goTo(router, "/"); }} onClose={() => setLoggingOut(false)} />}
 
         <MobileLoginCard />
 
@@ -263,7 +264,7 @@ export default function ProfilePage() {
           onDeleted={async () => {
             const result = await deleteAccount();
             if (!result.ok) throw new Error(result.error);
-            router.replace("/");
+            goTo(router, "/");
           }}
         />
       </div>
