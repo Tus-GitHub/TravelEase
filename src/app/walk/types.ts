@@ -2,7 +2,7 @@ import type { Region, TravelPackage } from "@/types";
 
 export type CounterName = "cities" | "city" | "packages" | "weekend" | "vehicles" | "plan" | "bookings" | "help";
 
-/** A city of the catalogue. `road` is set when it has a view of its own on the Hi-Fi street. */
+/** A city of the catalogue. `road` is set when it has a view of its own on the walk-in street. */
 export interface CityCard {
   key: string;
   name: string;

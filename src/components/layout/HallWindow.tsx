@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { inWindow, markAway, tellStreet, whereTo } from "@/lib/hifi/stay.mjs";
 
-/** Inside the window of the Hi-Fi street: tells the street where it is and hands over what cannot stay in a window. */
+/** Inside the window of the walk-in street: tells the street where it is and hands over what cannot stay in a window. */
 export default function HallWindow() {
   const pathname = usePathname();
   useEffect(() => {

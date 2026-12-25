@@ -1,4 +1,4 @@
-// What stands in the Hi-Fi view. Everything still is merged into two meshes (lit and glowing) so a
+// What stands in the walk-in view. Everything still is merged into two meshes (lit and glowing) so a
 // phone can draw it; only the signs, flowers, kites, birds and petals are separate.
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide,

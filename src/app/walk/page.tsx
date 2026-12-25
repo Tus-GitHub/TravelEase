@@ -14,7 +14,7 @@ import type { CityCard, HallData, RoadCard } from "./types";
 import "./hall.css";
 
 export const metadata: Metadata = {
-  title: "Hi-Fi street — Jagdamba Travellers",
+  title: "Walk in · Jagdamba Travellers",
   description: "Walk a Jaipur street at first light and on to the cities of India: travel packages, weekend trips, our vehicles and your own route, all in one place.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#1a2547" };

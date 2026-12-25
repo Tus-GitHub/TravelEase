@@ -31,7 +31,7 @@ interface Props {
   onMove: (at: string) => void;
 }
 
-/** A page of the site in a window over the street, so everything on it, and wherever it leads, stays in Hi-Fi. */
+/** A page of the site in a window over the street, so everything on it, and wherever it leads, stays in the walk-in view. */
 export default function PageWindow({ src, back, onBack, onClose, onMove }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [title, setTitle] = useState("");

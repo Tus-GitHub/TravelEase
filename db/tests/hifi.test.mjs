@@ -1,4 +1,4 @@
-// The rules of the Hi-Fi street that need no browser: where you can walk, where the signs are,
+// The rules of the walk-in street that need no browser: where you can walk, where the signs are,
 // how TS Labs hands a visitor over. Run: npm run test:hifi
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -156,8 +156,8 @@ test("a tall screen sees more from top to bottom", () => {
 test("every link has a place that keeps the visitor in the street", () => {
   const origin = "https://travelease-rouge.vercel.app";
   const kind = (href) => whereTo(href, origin).kind;
-  for (const href of ["/vehicles", "/vehicles/3", "/packages/x#book-package", "/booking?vehicle=2&mode=custom", "/login?redirect=/hifi", "/profile/bookings", "/terms", `${origin}/hotels`]) assert.equal(kind(href), "page", href);
-  for (const href of ["/", "/hifi", "/hifi?page=%2Fvehicles", "/#packages"]) assert.equal(kind(href), "street", href);
+  for (const href of ["/vehicles", "/vehicles/3", "/packages/x#book-package", "/booking?vehicle=2&mode=custom", "/login?redirect=/walk", "/profile/bookings", "/terms", `${origin}/hotels`]) assert.equal(kind(href), "page", href);
+  for (const href of ["/", "/hifi", "/walk", "/walk?page=%2Fvehicles", "/#packages"]) assert.equal(kind(href), "street", href);
   assert.equal(kind("/#build-package"), "plan");
   assert.equal(kind("/api/auth/google?next=/login"), "signin");
   for (const href of ["/admin", "/admin/pages", "/drive"]) assert.equal(kind(href), "staff", href);

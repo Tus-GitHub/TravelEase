@@ -457,10 +457,10 @@ function Trips() {
       <>
         <p className="hall-note">Sign in to see your bookings, saved plans and replies from our team.</p>
         <div className="hall-row">
-          <Link className="hall-go" href="/login?redirect=/hifi">
+          <Link className="hall-go" href="/login?redirect=/walk">
             Sign in
           </Link>
-          <Link className="hall-ghost" href="/signup?redirect=/hifi">
+          <Link className="hall-ghost" href="/signup?redirect=/walk">
             Create an account
           </Link>
         </div>

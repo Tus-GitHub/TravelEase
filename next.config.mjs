@@ -19,7 +19,7 @@ const policy = (framing) => [
   `frame-ancestors ${framing}`,
 ].join("; ");
 
-// Our own pages may show each other: the Hi-Fi street opens them in a window, and the page editor previews drafts.
+// Our own pages may show each other: the walk-in street opens them in a window, and the page editor previews drafts.
 const framing = (allowed) => [
   { key: "Content-Security-Policy", value: policy(allowed ? "'self'" : "'none'") },
   { key: "X-Frame-Options", value: allowed ? "SAMEORIGIN" : "DENY" },
@@ -41,6 +41,10 @@ const nextConfig = {
         hostname: "images.unsplash.com",
       },
     ],
+  },
+  async redirects() {
+    // The old address of the street. TS Labs and saved links may still use it.
+    return [{ source: "/hifi", destination: "/walk", permanent: false }];
   },
   async headers() {
     return [

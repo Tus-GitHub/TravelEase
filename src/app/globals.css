@@ -39,7 +39,7 @@
     color-scheme: dark;
   }
 
-  /* A page in the window of the Hi-Fi street: its dusk blue and warm white. */
+  /* A page in the window of the walk-in street: its dusk blue and warm white. */
   .dark[data-hall] {
     --c-canvas: 15 24 44;
     --c-surface: 25 36 62;

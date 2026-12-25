@@ -1,4 +1,4 @@
-// Retakes the picture the Hi-Fi view opens with. Needs the site running on port 3002:
+// Retakes the picture the walk-in view opens with. Needs the site running on port 3002:
 //   npm run dev -- -p 3002
 //   npm run hall:picture
 // TS Labs shows the same file inside its Jagdamba gate (public/previews/jagdamba.webp there), so copy
@@ -55,7 +55,7 @@ try {
 
   // 1.6 to 1, like the screen inside the TS Labs gate.
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await send("Page.navigate", { url: `${site}/hifi?picture` });
+  await send("Page.navigate", { url: `${site}/walk?picture` });
   const ready = `document.querySelector(".hall")?.dataset.status === "ready"`;
   const end = Date.now() + 90_000;
   while (!(await run(ready).catch(() => false))) {
@@ -80,7 +80,7 @@ try {
     context.drawImage(image, 0, 0, 32, 20);
     return canvas.toDataURL("image/webp", 0.6);
   })()`);
-  writeFileSync(path.join(root, "src/app/hifi/arrival-blur.ts"), `// Written by scripts/hall-picture.mjs: a tiny copy of public/hall/arrival.webp, shown until the real one is here.\nexport const ARRIVAL_BLUR = "${blur}";\n`);
+  writeFileSync(path.join(root, "src/app/walk/arrival-blur.ts"), `// Written by scripts/hall-picture.mjs: a tiny copy of public/hall/arrival.webp, shown until the real one is here.\nexport const ARRIVAL_BLUR = "${blur}";\n`);
   console.log(`arrival.webp: ${Math.round(picture.length / 1024)} kB`);
   socket.close();
 } finally {

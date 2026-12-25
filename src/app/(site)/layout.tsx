@@ -15,7 +15,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <div className="site-grain" aria-hidden />
-      {/* The Hi-Fi street has its own way around, so its window leaves these out (globals.css). */}
+      {/* The walk-in street has its own way around, so its window leaves these out (globals.css). */}
       <div className="site-chrome">
         <ScrollProgress />
         <PointerGlow />

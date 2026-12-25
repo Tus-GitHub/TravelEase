@@ -215,7 +215,7 @@ export default function Hall({ data }: { data: HallData }) {
   const at = page?.at ?? "";
   useEffect(() => {
     if (status === "loading") return;
-    const address = at ? `/hifi?page=${encodeURIComponent(at)}` : "/hifi";
+    const address = at ? `/walk?page=${encodeURIComponent(at)}` : "/walk";
     if (layer && !window.history.state?.hallOpen) window.history.pushState({ hallOpen: true }, "", address);
     else if (window.location.pathname + window.location.search !== address && !new URLSearchParams(window.location.search).has("picture")) window.history.replaceState({ hallOpen: Boolean(window.history.state?.hallOpen) }, "", address);
   }, [layer, at, status]);
@@ -383,10 +383,10 @@ export default function Hall({ data }: { data: HallData }) {
 
       <noscript>
         <div className="hall-flat">
-          <h2>The Hi-Fi view needs JavaScript</h2>
+          <h2>Walking in needs JavaScript</h2>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a className="hall-go" href="/">
-            Open the normal view
+            Browse the site
           </a>
         </div>
       </noscript>

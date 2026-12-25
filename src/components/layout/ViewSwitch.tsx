@@ -14,10 +14,10 @@ export default function ViewSwitch({ hifi = false, onNormal, tone = "default" }:
   return (
     <div role="group" aria-label="View" className={`view-switch inline-flex shrink-0 items-center gap-0.5 rounded-full border p-0.5 ${tone === "light" ? "border-white/25 bg-black/20" : "border-line bg-surface/70"}`}>
       <Link href="/" aria-current={hifi ? undefined : "true"} onClick={onNormal} className={`${item} ${hifi ? off : on}`}>
-        Normal
+        Browse
       </Link>
-      <Link href="/hifi" prefetch={false} aria-current={hifi ? "true" : undefined} className={`${item} ${hifi ? on : off}`}>
-        Hi-Fi
+      <Link href="/walk" prefetch={false} aria-current={hifi ? "true" : undefined} className={`${item} ${hifi ? on : off}`}>
+        Walk in
       </Link>
     </div>
   );

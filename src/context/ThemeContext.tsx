@@ -36,7 +36,7 @@ function systemPrefersDark(): boolean {
 }
 
 function resolve(pref: ThemePreference): Resolved {
-  // Pages in the window of the Hi-Fi street wear its colours, whatever theme was chosen.
+  // Pages in the window of the walk-in street wear its colours, whatever theme was chosen.
   if (typeof document !== "undefined" && document.documentElement.dataset.hall !== undefined) return "dark";
   if (pref === "system") return systemPrefersDark() ? "dark" : "light";
   return pref;

@@ -1,4 +1,4 @@
-// Map of the Hi-Fi view: a Jaipur street at first light. Walking forward (towards -z) passes four
+// Map of the walk-in view: a Jaipur street at first light. Walking forward (towards -z) passes four
 // shopfronts, goes under the departures board and past the milestones to a crossroads, where six roads
 // leave for the regions of India. Each city on a road is a place of its own, with its own coordinates.
 // The way back to TS Labs is the arch behind.
@@ -175,7 +175,7 @@ export const walkingFov = (aspect) => (aspect >= 1.2 ? ARRIVAL.fov : clamp((2 * 
 
 /* ---- The way in from TS Labs and back ------------------------------------------------------- */
 
-export const HALL_PATH = "/hifi";
+export const HALL_PATH = "/walk";
 /** Where the lab lives. (tslabs.vercel.app is somebody else's site.) */
 export const LAB_HOME = "https://enter-tslabs.vercel.app/";
 const LABS = ["https://enter-tslabs.vercel.app", "https://tslabs.dpdns.org", "https://www.tslabs.dpdns.org"];

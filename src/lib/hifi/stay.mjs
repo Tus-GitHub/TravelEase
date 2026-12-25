@@ -1,6 +1,6 @@
 // @ts-check
-// Keeps a visitor of the Hi-Fi street inside it. The site's own pages open in a window over the
-// street (app/hifi/PageWindow.tsx), and these rules say where each address belongs.
+// Keeps a visitor of the walk-in street inside it. The site's own pages open in a window over the
+// street (app/walk/PageWindow.tsx), and these rules say where each address belongs.
 
 /** The name of that window. A page finds out from it that it is inside the street. */
 export const WINDOW = "jagdamba-hall";
@@ -28,7 +28,8 @@ export function whereTo(href, origin) {
   const { pathname, search, hash } = url;
   const at = pathname + search + hash;
   if (pathname === "/") return { kind: hash === "#build-package" ? "plan" : "street", at };
-  if (pathname === "/hifi") return { kind: "street", at };
+  // /hifi is its old address (next.config.mjs).
+  if (pathname === "/walk" || pathname === "/hifi") return { kind: "street", at };
   if (pathname.startsWith("/api/auth/")) return { kind: "signin", at };
   if (/^\/(admin|drive|cms-preview)(\/|$)/.test(pathname)) return { kind: "staff", at };
   if (/^\/(api|_next)(\/|$)/.test(pathname)) return { kind: "other", at };
@@ -44,7 +45,7 @@ export function tellStreet(news) {
 
 /** Gives a sign-in page the whole tab. The theme script brings the visitor back to the street afterwards. @param {string} href */
 export function signInAt(href) {
-  if (inWindow() || window.location.pathname === "/hifi") markAway();
+  if (inWindow() || window.location.pathname === "/walk") markAway();
   (inWindow() ? window.parent : window).location.assign(href);
 }
 export function markAway() {
@@ -66,7 +67,7 @@ export function markBack() {
 export function goTo(router, href) {
   const { kind, at } = whereTo(href, window.location.origin);
   if (inWindow() && kind !== "page") return tellStreet({ at });
-  if (window.location.pathname === "/hifi" && kind === "page" && !window.dispatchEvent(new CustomEvent(OPEN_PAGE, { detail: at, cancelable: true }))) return;
+  if (window.location.pathname === "/walk" && kind === "page" && !window.dispatchEvent(new CustomEvent(OPEN_PAGE, { detail: at, cancelable: true }))) return;
   router.push(href);
 }
 
@@ -83,8 +84,8 @@ export const stayScript = `
       if (away) {
         sessionStorage.removeItem('${AWAY}');
         var path = location.pathname;
-        if (Date.now() - away < 9e5 && !/^\\/(hifi|admin|drive)(\\/|$)/.test(path)) {
-          location.replace(path === '/' ? '/hifi' : '/hifi?page=' + encodeURIComponent(path + location.search));
+        if (Date.now() - away < 9e5 && !/^\\/(walk|hifi|admin|drive)(\\/|$)/.test(path)) {
+          location.replace(path === '/' ? '/walk' : '/walk?page=' + encodeURIComponent(path + location.search));
         }
       }
     }

@@ -1,4 +1,4 @@
-// Lettering for the Hi-Fi view: shop signs, the departures board and the milestones, painted on
+// Lettering for the walk-in view: shop signs, the departures board and the milestones, painted on
 // canvases from the site's own names and prices.
 import { CanvasTexture, SRGBColorSpace } from "three";
 

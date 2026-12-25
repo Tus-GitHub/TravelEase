@@ -1,6 +1,6 @@
-// Runs the Hi-Fi view: builds the street, walks the visitor along it, brings them up to a sign when
+// Runs the walk-in view: builds the street, walks the visitor along it, brings them up to a sign when
 // a counter opens, and carries them out again. The counters themselves are ordinary HTML
-// (app/hifi/Counters.tsx); this file only moves the camera for them. From the crossroads it also carries
+// (app/walk/Counters.tsx); this file only moves the camera for them. From the crossroads it also carries
 // the visitor to a city and back: one place is shown at a time, and cities are built on the way there.
 import { Matrix4, PerspectiveCamera, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import {
@@ -70,7 +70,7 @@ function photograph(url) {
 
 /**
  * `news` is what the signs say: {lines, photos, rows}. `roads` are the six regions with the cities that
- * have a view (app/hifi/page.tsx). `tell` receives everything the page around the
+ * have a view (app/walk/page.tsx). `tell` receives everything the page around the
  * view should show; `go` is called once the visitor has left.
  */
 export async function openHall({ canvas, pad, arrival, still, news, roads, tell, go }) {
@@ -144,7 +144,7 @@ export async function openHall({ canvas, pad, arrival, still, news, roads, tell,
     slow = counted = 0;
   }
 
-  /** Scrolling walks: down the page is on down the street, as in the other Hi-Fi worlds. */
+  /** Scrolling walks: down the page is on down the street, as in the other walk-in worlds. */
   let glide = 0;
   let moved = false;
   let woke = false;
