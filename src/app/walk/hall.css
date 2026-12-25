@@ -331,7 +331,7 @@ body:has(.hall) {
   animation: hall-in 0.4s ease both;
 }
 .hall-counter[data-counter="plan"] {
-  width: min(1040px, 100% - 24px);
+  width: min(1040px, 100% - 2 * var(--edge));
 }
 .hall-counter:focus {
   outline: none;
@@ -367,7 +367,7 @@ body:has(.hall) {
   /* Below the name and the switches, which stay in reach. */
   top: calc(var(--edge) + 52px);
   z-index: 4;
-  width: min(1180px, 100% - 24px);
+  width: min(1180px, 100% - 2 * var(--edge));
   overflow: hidden;
   background: #0f182c;
 }
